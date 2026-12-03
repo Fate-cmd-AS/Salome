@@ -28,20 +28,12 @@ export function Welcome() {
         <>
           <div class="brand">Salomé</div>
           <h1>Votre commerce, vu de loin, en toute confiance.</h1>
-          <p class="lead">Ventes en direct, caisse vérifiée, dépenses justifiées, équipe suivie.</p>
+          <p class="lead">Chaque vente arrive sur votre téléphone, en direct.</p>
           <div class="who">
-            <button class="who-b pri" onClick={() => setV('owner')}><span class="av"><Icon n="shield" size={18} /></span><span><b>Je suis propriétaire</b><small>Créer mon commerce ou me connecter</small></span><Icon n="right" /></button>
-            <button class="who-b" onClick={() => setV('join')}><span class="av"><Icon n="cart" size={18} /></span><span><b>Je suis gérant·e</b><small>Rejoindre le commerce avec le code reçu</small></span><Icon n="right" /></button>
-            <button class="link" style={{ justifySelf: 'center' }} onClick={startDemo}>Essayer avec des données de démo</button>
+            <button class="who-b pri" onClick={() => setV('owner')}><span class="av"><Icon n="shield" size={18} /></span><span><b>Je suis propriétaire</b><small>Je suis mon commerce à distance</small></span><Icon n="right" /></button>
+            <button class="who-b" onClick={() => setV('join')}><span class="av"><Icon n="cart" size={18} /></span><span><b>Je travaille au commerce</b><small>J'ai reçu un code du propriétaire</small></span><Icon n="right" /></button>
           </div>
-          <div class="promise">
-            <b>Ce que vous voyez, même à 5 000 km</b>
-            <ul>
-              <li><span><Icon n="trend" size={16} /></span>Chaque vente, à la minute près</li>
-              <li><span><Icon n="lock" size={16} /></span>Une caisse comptée à l'aveugle</li>
-              <li><span><Icon n="users" size={16} /></span>Les présences, la paie, les rappels</li>
-            </ul>
-          </div>
+          <button class="link demo-l" onClick={startDemo}>Juste regarder : essayer avec un commerce exemple</button>
         </>
       )}
       {v === 'owner' && <Owner back={() => setV('home')} />}
@@ -57,8 +49,8 @@ function Owner({ back }: { back: () => void }) {
   const [name, setName] = useState('');
   const [biz, setBiz] = useState('');
   const [kind, setKind] = useState('Maquis');
-  const [district, setDistrict] = useState('');
-  const [city, setCity] = useState('Abidjan');
+  const [district] = useState('');
+  const [city] = useState('Abidjan');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [info, setInfo] = useState('');
@@ -100,7 +92,7 @@ function Owner({ back }: { back: () => void }) {
         if (error) throw error;
         userId = data.user.id;
         if (await openExisting(userId)) return;
-        if (!biz) { setInfo('Connecté. Il reste à créer votre commerce : remplissez le nom ci-dessous.'); setTab('new'); setBusy(false); return; }
+        if (!biz) { setInfo('Connecté. Il reste à créer votre commerce.'); setTab('new'); setBusy(false); return; }
       }
       const { data: r, error } = await sb.rpc('create_business', { p_name: biz.trim(), p_owner_name: name.trim() || 'Propriétaire' });
       if (error) throw error;
@@ -112,36 +104,55 @@ function Owner({ back }: { back: () => void }) {
     setBusy(false);
   }
 
-  const ready = email.includes('@') && pwd.length >= 6 && (tab === 'login' || (biz.trim() && name.trim()));
+  const [step, setStep] = useState<1 | 2>(1);
+  const [show, setShow] = useState(false);
+  const step1 = biz.trim() && name.trim();
+  const ready = email.includes('@') && pwd.length >= 6 && (tab === 'login' || step1);
+  const creating = tab === 'new';
   return (
     <div class="stack">
-      <button class="link" onClick={back}><Icon n="left" size={16} /> Retour</button>
-      <h2>Espace propriétaire</h2>
-      <div class="seg"><button aria-pressed={tab === 'new'} onClick={() => setTab('new')}>Créer mon commerce</button><button aria-pressed={tab === 'login'} onClick={() => setTab('login')}>Se connecter</button></div>
-      {tab === 'new' && (
+      <button class="link" onClick={() => creating && step === 2 ? setStep(1) : back()}><Icon n="left" size={16} /> Retour</button>
+      {creating && <Steps n={step} of={2} />}
+      <h2>{!creating ? 'Content de vous revoir' : step === 1 ? 'Votre commerce' : 'Votre compte'}</h2>
+      {creating && step === 1 && (
         <>
-          <Field label="Votre prénom"><input id="o-name" class="inp" value={name} onInput={e => setName(e.currentTarget.value)} placeholder="ex. Moussa" /></Field>
+          <p class="muted">Deux questions, puis c'est prêt. Le reste se règle plus tard.</p>
+          <Field label="Votre prénom"><input id="o-name" class="inp" value={name} onInput={e => setName(e.currentTarget.value)} placeholder="ex. Moussa" autoComplete="given-name" /></Field>
           <Field label="Nom du commerce"><input id="o-biz" class="inp" value={biz} onInput={e => setBiz(e.currentTarget.value)} placeholder="ex. Maquis Le Baobab" /></Field>
-          <div class="grid2">
-            <Field label="Type"><select id="o-kind" class="inp" value={kind} onChange={e => setKind(e.currentTarget.value)}>{['Maquis', 'Restaurant', 'Boutique', 'Salon', 'Autre'].map(k => <option key={k}>{k}</option>)}</select></Field>
-            <Field label="Ville"><input id="o-city" class="inp" value={city} onInput={e => setCity(e.currentTarget.value)} /></Field>
+          <div class="field"><span class="lab">C'est un…</span>
+            <div class="chips wrap">{['Maquis', 'Restaurant', 'Boutique', 'Salon', 'Autre'].map(k => <button key={k} type="button" class="chip" aria-pressed={kind === k} onClick={() => setKind(k)}>{k}</button>)}</div>
           </div>
-          <Field label="Quartier"><input id="o-district" class="inp" value={district} onInput={e => setDistrict(e.currentTarget.value)} placeholder="ex. Marcory" /></Field>
+          <button class="btn pri big" disabled={!step1} onClick={() => setStep(2)}>Continuer</button>
+          <button class="link" onClick={() => setTab('login')}>J'ai déjà un compte : me connecter</button>
         </>
       )}
-      <Field label="Email"><input id="o-email" class="inp" type="email" autoComplete="email" value={email} onInput={e => setEmail(e.currentTarget.value)} /></Field>
-      <Field label="Mot de passe" hint={tab === 'new' ? '6 caractères minimum' : undefined}><input id="o-pwd" class="inp" type="password" autoComplete={tab === 'new' ? 'new-password' : 'current-password'} value={pwd} onInput={e => setPwd(e.currentTarget.value)} /></Field>
-      {info && <div class="banner ok">{info}</div>}
-      {err && <div class="banner bad">{err}</div>}
-      <button class="btn pri big" disabled={!ready || busy} onClick={submit}>{busy ? 'Un instant…' : tab === 'new' ? 'Créer mon commerce' : 'Se connecter'}</button>
+      {(!creating || step === 2) && (
+        <>
+          <p class="muted">{creating ? `Pour retrouver ${biz.trim() || 'votre commerce'} sur n'importe quel téléphone.` : 'Avec l\'email et le mot de passe choisis à la création.'}</p>
+          <Field label="Email"><input id="o-email" class="inp" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" value={email} onInput={e => setEmail(e.currentTarget.value)} placeholder="vous@exemple.com" /></Field>
+          <Field label="Mot de passe" hint={creating ? '6 caractères minimum' : undefined}>
+            <span class="pwd"><input id="o-pwd" class="inp" type={show ? 'text' : 'password'} autoComplete={creating ? 'new-password' : 'current-password'} value={pwd} onInput={e => setPwd(e.currentTarget.value)} />
+              <button type="button" class="pwd-t" onClick={() => setShow(!show)}>{show ? 'Cacher' : 'Afficher'}</button></span>
+          </Field>
+          {info && <div class="banner ok">{info}</div>}
+          {err && <div class="banner bad">{err}</div>}
+          <button class="btn pri big" disabled={!ready || busy} onClick={submit}>{busy ? 'Un instant…' : creating ? 'Créer mon commerce' : 'Se connecter'}</button>
+          {!creating && <button class="link" onClick={() => { setTab('new'); setStep(1); }}>Pas encore de compte : créer mon commerce</button>}
+        </>
+      )}
     </div>
   );
+}
+
+/** Petit indicateur « Étape 1 sur 2 ». */
+function Steps({ n, of }: { n: number; of: number }) {
+  return <div class="steps" aria-label={`Étape ${n} sur ${of}`}>{Array.from({ length: of }, (_, i) => <i key={i} class={i < n ? 'on' : ''} />)}<span>Étape {n} sur {of}</span></div>;
 }
 
 function Join({ back }: { back: () => void }) {
   const [code, setCode] = useState('');
   const [name, setName] = useState('');
-  const [job, setJob] = useState('Gérante');
+  const job = 'Gérant·e';
   const [phone, setPhone] = useState('');
   const [pin, setPin] = useState('');
   const [busy, setBusy] = useState(false);
@@ -166,21 +177,31 @@ function Join({ back }: { back: () => void }) {
     } catch (e: any) { setErr(errFr(e?.message ?? String(e))); }
     setBusy(false);
   }
-  const ready = code.trim().length >= 6 && name.trim() && /^\d{4}$/.test(pin);
+  const [step, setStep] = useState<1 | 2>(1);
+  const codeOk = code.trim().length >= 6;
+  const ready = codeOk && name.trim() && /^\d{4}$/.test(pin);
   return (
     <div class="stack">
-      <button class="link" onClick={back}><Icon n="left" size={16} /> Retour</button>
-      <h2>Rejoindre le commerce</h2>
-      <p class="muted">Le propriétaire vous donne un code à 6 caractères (dans son appli : Plus, Réglages).</p>
-      <Field label="Code du commerce"><input id="j-code" class="inp num big" autoCapitalize="characters" maxLength={6} value={code} onInput={e => setCode(e.currentTarget.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))} placeholder="AB12CD" /></Field>
-      <div class="grid2">
-        <Field label="Votre prénom"><input id="j-name" class="inp" value={name} onInput={e => setName(e.currentTarget.value)} placeholder="ex. Awa" /></Field>
-        <Field label="Poste"><input id="j-job" class="inp" value={job} onInput={e => setJob(e.currentTarget.value)} /></Field>
-      </div>
-      <Field label="Téléphone (pour recevoir le salaire)"><input id="j-phone" class="inp" type="tel" value={phone} onInput={e => setPhone(e.currentTarget.value)} placeholder="07 07 12 34 56" /></Field>
-      <Field label="Choisissez un code secret à 4 chiffres" hint="Il protège l'appli sur ce téléphone."><input id="j-pin" class="inp num" type="password" inputMode="numeric" maxLength={4} value={pin} onInput={e => setPin(e.currentTarget.value.replace(/\D/g, '').slice(0, 4))} /></Field>
-      {err && <div class="banner bad">{err}</div>}
-      <button class="btn pri big" disabled={!ready || busy} onClick={submit}>{busy ? 'Un instant…' : 'Rejoindre'}</button>
+      <button class="link" onClick={() => step === 2 ? setStep(1) : back()}><Icon n="left" size={16} /> Retour</button>
+      <Steps n={step} of={2} />
+      {step === 1 ? (
+        <>
+          <h2>Le code du commerce</h2>
+          <p class="muted">Le propriétaire vous l'a envoyé. Il a 6 lettres ou chiffres.</p>
+          <Field label="Code du commerce"><input id="j-code" class="inp num big code" autoCapitalize="characters" autoComplete="off" maxLength={6} value={code} onInput={e => setCode(e.currentTarget.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))} placeholder="AB12CD" /></Field>
+          <button class="btn pri big" disabled={!codeOk} onClick={() => setStep(2)}>Continuer</button>
+          <p class="hint center">Pas de code ? Demandez-le au propriétaire : il le trouve dans son appli, menu Plus, puis Réglages.</p>
+        </>
+      ) : (
+        <>
+          <h2>Qui êtes-vous ?</h2>
+          <Field label="Votre prénom"><input id="j-name" class="inp" value={name} onInput={e => setName(e.currentTarget.value)} placeholder="ex. Awa" autoComplete="given-name" /></Field>
+          <Field label="Choisissez un code secret à 4 chiffres" hint="Vous le taperez pour ouvrir l'appli. Gardez-le pour vous."><input id="j-pin" class="inp num big code" type="password" inputMode="numeric" maxLength={4} value={pin} onInput={e => setPin(e.currentTarget.value.replace(/\D/g, '').slice(0, 4))} placeholder="• • • •" /></Field>
+          <Field label="Votre numéro de téléphone (facultatif)" hint="Pour recevoir votre salaire par Mobile Money."><input id="j-phone" class="inp" type="tel" value={phone} onInput={e => setPhone(e.currentTarget.value)} placeholder="07 07 12 34 56" /></Field>
+          {err && <div class="banner bad">{err}</div>}
+          <button class="btn pri big" disabled={!ready || busy} onClick={submit}>{busy ? 'Un instant…' : 'Entrer dans le commerce'}</button>
+        </>
+      )}
     </div>
   );
 }

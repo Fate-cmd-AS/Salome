@@ -11,8 +11,45 @@
 <meta name="apple-mobile-web-app-title" content="Salomé">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='32' fill='%230B1238'/%3E%3Ctext x='32' y='44' font-size='34' font-family='Helvetica,Arial' font-weight='800' text-anchor='middle' fill='%23B5EB00'%3ES%3C/text%3E%3C/svg%3E">
 <title>Salomé</title>
+<script>try{if(!localStorage.getItem('salome-premier-lancement'))document.documentElement.setAttribute('data-first','')}catch(e){}</script>
+<style>
+/* Écran de chargement : visible dès les premiers octets, avant le code de l'appli. */
+#splash{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:#FFF8E6;color:#0B1238;overflow:hidden;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;transition:opacity .35s ease-out,visibility 0s .35s}
+#splash.out{opacity:0;visibility:hidden}
+#splash .c1,#splash .c2{position:absolute;border-radius:50%}
+#splash .c1{width:300px;height:300px;left:-110px;top:-120px;background:#B5EB00}
+#splash .c2{width:190px;height:190px;right:-80px;bottom:-50px;background:#8A9CFF}
+#splash .mid{position:relative;display:grid;justify-items:center;gap:14px;text-align:center;padding:0 32px}
+#splash .lg{width:84px;height:84px;border-radius:50%;background:#0B1238;color:#B5EB00;display:grid;place-items:center;font-size:44px;font-weight:800;letter-spacing:-.04em;line-height:1}
+#splash .nm{font-size:30px;font-weight:800;letter-spacing:-.03em}
+#splash .tg,#splash .bar,#splash .st{display:none}
+[data-first] #splash .tg{display:block;font-size:15px;font-weight:600;color:#5A6085;margin-top:-6px}
+[data-first] #splash .bar{display:block;width:140px;height:6px;border-radius:3px;background:#EFE4C6;overflow:hidden;margin-top:18px}
+#splash .bar i{display:block;height:100%;width:100%;border-radius:3px;background:#0B1238;transform-origin:left;transform:scaleX(.08);animation:sl-fill 1.7s cubic-bezier(.22,1,.36,1) forwards}
+[data-first] #splash .st{display:block;font-size:13px;color:#5A6085}
+[data-first] #splash .c1{animation:sl-in .9s cubic-bezier(.22,1,.36,1) both}
+[data-first] #splash .c2{animation:sl-in .9s .12s cubic-bezier(.22,1,.36,1) both}
+[data-first] #splash .lg{animation:sl-pop .6s .1s cubic-bezier(.22,1,.36,1) both}
+@keyframes sl-fill{to{transform:scaleX(1)}}
+@keyframes sl-in{from{transform:scale(.6);opacity:0}}
+@keyframes sl-pop{from{transform:scale(.85);opacity:0}}
+@media (prefers-color-scheme:dark){#splash{background:#070B22;color:#FFF8E6}#splash .lg{background:#FFF8E6;color:#0B1238}
+  [data-first] #splash .tg,[data-first] #splash .st{color:#A6ACCF}#splash .bar{background:#232C5C}#splash .bar i{background:#B5EB00}}
+@media (prefers-reduced-motion:reduce){#splash *{animation:none!important}#splash .bar i{transform:none}}
+</style>
 </head>
 <body>
+<div id="splash" role="status" aria-label="Chargement de Salomé">
+  <i class="c1"></i><i class="c2"></i>
+  <div class="mid">
+    <div class="lg" aria-hidden="true">S</div>
+    <div class="nm">Salomé</div>
+    <div class="tg">Votre commerce, vu de loin.</div>
+    <div class="bar" aria-hidden="true"><i></i></div>
+    <div class="st">Préparation de votre espace…</div>
+  </div>
+</div>
 <div id="app"></div>
 <script type="module" src="/src/main.tsx"></script>
 </body>

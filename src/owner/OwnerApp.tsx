@@ -2,9 +2,9 @@
 import { useMemo, useState } from 'preact/hooks';
 import { useStore, logout, revenue, okSales, salesOf, expectedCash, closeOf, avgRevenue, revenueUntilHour, decideExpense, checkSale, markSeen, person } from '../store';
 import { computeAlerts, trustScore } from '../alerts';
-import { F, fmt, signedF, time, today, shiftDay, dayLabel, dateShort, METHODS, METHOD_KEYS, waLink, telLink, phonePretty, hourOf, ago, dayKey, itemLabel, lineTotal, isWeighed, fmtQty } from '../format';
+import { F, fmt, signedF, time, today, shiftDay, dayLabel, dateShort, METHODS, METHOD_KEYS, waLink, telLink, phonePretty, hourOf, ago, dayKey, itemLabel, lineTotal, isWeighed, fmtQty, placeOf } from '../format';
 import type { Sale, Expense, Alert } from '../types';
-import { Icon, Money, MethodBadge, Pill, Sheet, toast, NetChip, TopBar, BottomNav, Section, Empty, Bars, Split, Field } from '../ui';
+import { Icon, Money, MethodBadge, Pill, Sheet, toast, NetChip, TopBar, BottomNav, Section, Empty, Bars, Split, Field, Tip } from '../ui';
 import { ExportPanel } from '../ExportPanel';
 import { Team, CashPage, StockPage, InvoicesPage, LogPage, SettingsPage } from './OwnerMore';
 
@@ -30,7 +30,7 @@ export function OwnerApp() {
   const titles: Partial<Record<OTab, string>> = { accueil: s.business.name, ventes: 'Ventes', alertes: 'À traiter', equipe: 'Équipe', plus: 'Plus' };
   return (
     <div class="app">
-      <TopBar title={plusPage ? plusPage[1] : titles[tab]!} sub={plusPage ? undefined : tab === 'accueil' ? `${s.business.kind} · ${s.business.district}, ${s.business.city}` : s.business.name}
+      <TopBar title={plusPage ? plusPage[1] : titles[tab]!} sub={plusPage ? undefined : tab === 'accueil' ? [s.business.kind, placeOf(s.business)].filter(Boolean).join(' · ') : s.business.name}
         right={<>{plusPage && <button class="btn sm" onClick={() => go('plus')}><Icon n="left" size={14} /> Retour</button>}<NetChip /><button class="icon-btn" aria-label="Se déconnecter" onClick={logout}><Icon n="logout" /></button></>} />
       <main class="body">
         {tab === 'accueil' && <Home alerts={alerts} go={go} />}
@@ -61,61 +61,74 @@ export function OwnerApp() {
 }
 
 // ---------------- Accueil ----------------
+// Au premier coup d'œil : l'argent du jour (où il se trouve), ce qui demande une action, les derniers mouvements.
+// Le reste (graphique, caisse d'hier, équipe) vient en dessous.
+type Mvt = { at: number; sale?: Sale; exp?: Expense };
+
 function Home({ alerts, go }: { alerts: Alert[]; go: (t: string, ref?: string) => void }) {
   const s = useStore();
   const t = today();
   const rev = revenue(t);
   const sales = okSales(t);
+  const last = sales[sales.length - 1];
   const h = hourOf(Date.now());
   let ref = 0, n = 0;
   for (let i = 1; i <= 4; i++) { const v = revenueUntilHour(shiftDay(t, -7 * i), h); if (v) { ref += v; n++; } }
   const avgSoFar = n ? ref / n : 0;
   const delta = avgSoFar ? (rev - avgSoFar) / avgSoFar : 0;
-  const byM = METHOD_KEYS.map(k => ({ k, v: sales.filter(x => x.method === k).reduce((a, x) => a + x.total, 0) }));
   const mmDirect = sales.filter(x => x.method !== 'cash' && x.mmConfirmed).reduce((a, x) => a + x.total, 0);
+  const cash = expectedCash(t);
   const score = trustScore(alerts);
   const pendingExp = s.expenses.filter(e => e.status === 'pending');
-  const high = alerts.filter(a => a.level === 'high');
+  const unseen = alerts.filter(a => !s.seenAlerts.includes(a.id));
+  const high = unseen.filter(a => a.level === 'high');
+  const todo = unseen.length + pendingExp.length;
+  const first = high[0] ?? unseen[0];
+  const mvts: Mvt[] = [
+    ...s.sales.map(x => ({ at: x.at, sale: x })),
+    ...s.expenses.map(e => ({ at: e.at, exp: e })),
+  ].sort((a, b) => b.at - a.at).slice(0, 5);
   const days = Array.from({ length: 14 }, (_, i) => shiftDay(t, i - 13));
   const yClose = closeOf(shiftDay(t, -1));
   const team = s.people.filter(p => p.active && p.role !== 'owner');
   const present = s.attendance.filter(a => a.day === t).length;
   const avgDay = avgRevenue(t);
+  const pct = Math.abs(Math.round(delta * 100));
   return (
     <>
       <div class="hero">
-        <div class="hero-top"><span class="live">En direct</span><span class="lab">mis à jour {sales.length ? ago(sales[sales.length - 1].at) : '—'}</span></div>
-        <div class="lab">Recette d'aujourd'hui</div>
-        <div class="big num">{fmt(rev)} <small>F CFA</small></div>
-        {avgSoFar > 0 && <div class={'delta ' + (delta < -0.15 ? 'down' : 'up')}>{delta >= 0 ? '▲' : '▼'} {Math.abs(Math.round(delta * 100))} % par rapport aux mêmes jours à {h} h</div>}
-        <Split parts={byM.map(x => ({ v: x.v, color: METHODS[x.k].color }))} />
-        <div class="legend">{byM.filter(x => x.v).map(x => <span key={x.k}><i style={{ background: METHODS[x.k].color }} />{METHODS[x.k].name} <b class="num">{fmt(x.v)}</b></span>)}</div>
+        <div class="hero-top"><span class="live">En direct</span><span class="lab">{last ? `dernière vente ${ago(last.at)}` : 'pas encore de vente'}</span></div>
+        <div>
+          <div class="lab">Recette d'aujourd'hui</div>
+          <div class="big num">{fmt(rev)} <small>F CFA</small></div>
+        </div>
+        {sales.length > 0 && <div class="hero-line">
+          <span>{sales.length} vente{sales.length > 1 ? 's' : ''}</span>
+          {avgSoFar > 0 && pct > 0 && <span class={'delta ' + (delta < -0.15 ? 'down' : 'up')}>{delta >= 0 ? '▲' : '▼'} {pct} % {delta >= 0 ? 'de plus' : 'de moins'} que d'habitude à {h} h</span>}
+        </div>}
         <div class="hero-kpis">
-          <div><span class="lab">Reçu sur vos comptes mobiles</span><b class="num">{F(mmDirect)}</b></div>
-          <div><span class="lab">Espèces attendues en caisse</span><b class="num">{F(expectedCash(t))}</b></div>
+          <div><span class="lab">Mobile Money reçu</span><b class="num">{F(mmDirect)}</b></div>
+          <div><span class="lab">Espèces en caisse</span><b class={'num' + (cash < 0 ? ' neg' : '')}>{F(cash)}</b></div>
         </div>
       </div>
 
-      <button class="card score btnrow" onClick={() => go('alertes')}>
-        <div class="ring" style={{ '--p': score, '--c': score >= 80 ? 'var(--ok)' : score >= 60 ? 'var(--warn)' : 'var(--danger)' } as any}><span>{score}</span></div>
+      <button class={'card check btnrow ' + (todo === 0 ? 'ok' : high.length ? 'bad' : 'warn')} onClick={() => go('alertes')}>
+        <span class="check-n num" aria-hidden="true">{todo === 0 ? <Icon n="check" size={20} /> : todo}</span>
         <div class="main">
-          <div class="ttl">Indice de confiance sur 7 jours</div>
-          <div class="sub">{high.length ? `${high.length} alerte${high.length > 1 ? 's' : ''} importante${high.length > 1 ? 's' : ''}` : 'Rien de grave'}{pendingExp.length ? ` · ${pendingExp.length} dépense${pendingExp.length > 1 ? 's' : ''} à valider` : ''}</div>
+          <div class="ttl">{todo === 0 ? 'Tout va bien' : `${todo} point${todo > 1 ? 's' : ''} à vérifier`}</div>
+          <div class="sub">{todo === 0 ? 'Aucune alerte, aucune dépense à valider.' : [first?.title, pendingExp.length ? `${pendingExp.length} dépense${pendingExp.length > 1 ? 's' : ''} à valider` : ''].filter(Boolean).join(' · ')}</div>
         </div>
-        <Icon n="right" size={16} />
+        <span class="trust"><span>Confiance</span><b class="num">{score}<small>/100</small></b></span>
       </button>
 
-      {high.slice(0, 2).map(a => (
-        <button key={a.id} class="alert bad btnrow" onClick={() => go(a.go?.tab ?? 'alertes', a.go?.ref)}><div><b>{a.title}</b><span>{a.detail}</span></div></button>
-      ))}
+      <Tip id="accueil-proprio" title="Touchez une ligne pour voir le détail" />
 
-      <Section title="14 derniers jours" aside={`moyenne ${dayLabel(t).toLowerCase() === "aujourd'hui" ? 'du même jour' : ''} : ${F(avgDay)}`}>
-        <div class="card"><Bars highlight={13} data={days.map(d => ({ label: dayLabel(d), v: revenue(d), sub: d.slice(8) }))} /></div>
-      </Section>
-
-      <Section title="Dernières ventes" aside={<button class="link" onClick={() => go('ventes')}>Tout voir</button>}>
+      <Section title="Derniers mouvements" aside={<button class="link" onClick={() => go('ventes')}>Toutes les ventes</button>}>
         <div class="card list">
-          {sales.length ? sales.slice(-6).reverse().map(x => <SaleRow key={x.id} x={x} />) : <Empty>Pas encore de vente aujourd'hui.</Empty>}
+          {mvts.length ? mvts.map(m => m.sale
+            ? <SaleRow key={m.sale.id} x={m.sale} withDay onClick={() => go('ventes', m.sale!.id)} />
+            : <ExpenseRow key={m.exp!.id} e={m.exp!} onClick={() => go(m.exp!.status === 'pending' ? 'alertes' : 'caisse')} />)
+            : <Empty>Les ventes et les dépenses apparaîtront ici dès que l'équipe les enregistre.</Empty>}
         </div>
       </Section>
 
@@ -128,11 +141,28 @@ function Home({ alerts, go }: { alerts: Alert[]; go: (t: string, ref?: string) =
           <span class="lab">Équipe présente</span><b class="num">{present} / {team.length}</b><span class="sub">pointage avec photo</span>
         </button>
       </div>
+
+      <Section title="14 derniers jours" aside={avgDay ? `moyenne du même jour : ${F(avgDay)}` : undefined}>
+        <div class="card"><Bars highlight={13} data={days.map(d => ({ label: dayLabel(d), v: revenue(d), sub: d.slice(8) }))} /></div>
+      </Section>
     </>
   );
 }
 
-function SaleRow({ x, onClick }: { x: Sale; onClick?: () => void }) {
+function ExpenseRow({ e, onClick }: { e: Expense; onClick?: () => void }) {
+  const d = dayKey(e.at);
+  return (
+    <button class="row btnrow" onClick={onClick} disabled={!onClick}>
+      <span class="mico out" aria-hidden="true"><Icon n="receipt" size={16} /></span>
+      <div class="main"><div class="ttl">{e.label}</div>
+        <div class="sub">Dépense · {d === today() ? '' : `${dayLabel(d)} `}{time(e.at)} · {person(e.byId)?.name} {e.status === 'pending' ? <Pill k="warn">À valider</Pill> : e.status === 'rejected' ? <Pill k="bad">Refusée</Pill> : null}</div></div>
+      <span class="amt num out-amt">−{fmt(e.amount)}&nbsp;F</span>
+    </button>
+  );
+}
+
+function SaleRow({ x, onClick, withDay }: { x: Sale; onClick?: () => void; withDay?: boolean }) {
+  const d = dayKey(x.at);
   const tags = [];
   if (x.status === 'cancelled') tags.push(<Pill k="bad">Annulée</Pill>);
   else if (x.method !== 'cash' && !x.mmConfirmed) tags.push(<Pill k="bad">Non reçu</Pill>);
@@ -141,7 +171,7 @@ function SaleRow({ x, onClick }: { x: Sale; onClick?: () => void }) {
     <button class="row btnrow" onClick={onClick} disabled={!onClick}>
       <MethodBadge m={x.method} />
       <div class="main"><div class="ttl">{x.items.map(itemLabel).join(', ')}</div>
-        <div class="sub">{time(x.at)} · {person(x.byId)?.name}{x.customerPhone ? ` · client ${phonePretty(x.customerPhone)}` : ''} {tags}</div></div>
+        <div class="sub">{withDay && d !== today() ? `${dayLabel(d)} ` : ''}{time(x.at)} · {person(x.byId)?.name}{x.customerPhone ? ` · client ${phonePretty(x.customerPhone)}` : ''} {tags}</div></div>
       <span class="amt">{x.status === 'cancelled' ? <s><Money v={x.total} /></s> : <Money v={x.total} />}</span>
     </button>
   );
@@ -171,6 +201,10 @@ function Sales({ focus }: { focus?: string }) {
         <div><span>Ventes</span><b class="num">{ok.length}</b></div>
         <div><span>Panier moyen</span><b class="num">{ok.length ? fmt(total / ok.length) : '—'}</b></div>
       </div>
+      {total > 0 && (() => {
+        const byM = METHOD_KEYS.map(k => ({ k, v: ok.filter(x => x.method === k).reduce((a, x) => a + x.total, 0) }));
+        return <div class="card"><Split parts={byM.map(x => ({ v: x.v, color: METHODS[x.k].color }))} /><div class="legend dark">{byM.filter(x => x.v).map(x => <span key={x.k}><i style={{ background: METHODS[x.k].color }} />{METHODS[x.k].name} <b class="num">{fmt(x.v)}</b></span>)}</div></div>;
+      })()}
       {toCheck.length > 0 && (
         <div class="banner">
           <b>Vérifiez au hasard.</b> {toCheck.length} client{toCheck.length > 1 ? 's ont' : ' a'} laissé un numéro. Appeler 2 ou 3 clients par semaine suffit à dissuader les fausses déclarations.

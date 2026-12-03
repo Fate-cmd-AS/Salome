@@ -7,6 +7,7 @@ import { startSync, signOutAll } from './sync';
 import { OwnerApp } from './owner/OwnerApp';
 import { ManagerApp } from './manager/ManagerApp';
 import { Toaster, Icon, Deco } from './ui';
+import { placeOf } from './format';
 import type { Person } from './types';
 
 function Login() {
@@ -30,7 +31,7 @@ function Login() {
       <Deco sm={!!who} />
       <div class="brand">Salomé</div>
       {!who && <h1>Qui utilise ce téléphone ?</h1>}
-      <p class="lead">{s.business.name} · {s.business.district}, {s.business.city}</p>
+      <p class="lead">{[s.business.name, placeOf(s.business)].filter(Boolean).join(' · ')}</p>
       {!who ? (
         <div class="who">
           {users.map(u => (
@@ -70,7 +71,18 @@ function App() {
   );
 }
 
-init().then(() => { render(<App />, document.getElementById('app')!); if (getMode() === 'cloud') void startSync(); });
+/** Retire l'écran de chargement. Au tout premier lancement, il reste au moins 1,8 s pour être lu. */
+function hideSplash() {
+  const el = document.getElementById('splash');
+  if (!el) return;
+  const first = document.documentElement.hasAttribute('data-first');
+  try { localStorage.setItem('salome-premier-lancement', '1'); } catch { /* navigation privée */ }
+  const wait = first ? Math.max(0, 1800 - performance.now()) : 0;
+  setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 400); }, wait);
+}
+
+setTimeout(hideSplash, 8000); // filet de sécurité si le démarrage échoue
+init().then(() => { render(<App />, document.getElementById('app')!); hideSplash(); if (getMode() === 'cloud') void startSync(); });
 
 if (!__SINGLE__ && 'serviceWorker' in navigator && location.protocol === 'https:') {
   navigator.serviceWorker.register('/sw.js').catch(() => { /* le site marche aussi sans */ });

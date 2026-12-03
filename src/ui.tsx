@@ -164,3 +164,18 @@ export function Split({ parts }: { parts: { v: number; color: string }[] }) {
   const total = parts.reduce((a, p) => a + p.v, 0) || 1;
   return <div class="split">{parts.filter(p => p.v > 0).map((p, i) => <i key={i} style={{ flex: p.v / total, background: p.color }} />)}</div>;
 }
+
+/** Conseil affiché une seule fois (premier passage), que l'on ferme d'un geste. */
+export function Tip({ id, title, children }: { id: string; title: string; children?: ComponentChildren }) {
+  const key = 'salome-conseil-' + id;
+  const [open, setOpen] = useState(() => { try { return !localStorage.getItem(key); } catch { return false; } });
+  if (!open) return null;
+  const close = () => { try { localStorage.setItem(key, '1'); } catch { /* */ } setOpen(false); };
+  return (
+    <div class="tip" role="note">
+      <span class="tip-i" aria-hidden="true"><Icon n="bell" size={16} /></span>
+      <div><b>{title}</b>{children && <p>{children}</p>}</div>
+      <button class="btn sm" onClick={close}>Compris</button>
+    </div>
+  );
+}
