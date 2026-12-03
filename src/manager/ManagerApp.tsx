@@ -8,7 +8,7 @@ import { F, fmt, time, today, dateLong, METHODS, METHOD_KEYS, waLink, phonePrett
 import type { PayMethod, Product, Sale, Geo } from '../types';
 import { canExport } from '../export';
 import { ExportPanel } from '../ExportPanel';
-import { Icon, Money, MethodBadge, Pill, Sheet, toast, NetChip, TopBar, BottomNav, Section, Empty, Field, NumInput, DecInput, PhotoInput } from '../ui';
+import { Icon, Money, MethodBadge, Pill, Sheet, toast, NetChip, TopBar, BottomNav, Section, Empty, Field, NumInput, DecInput, PhotoInput, Tip } from '../ui';
 
 type Tab = 'accueil' | 'vendre' | 'depenses' | 'stock' | 'caisse';
 
@@ -53,22 +53,41 @@ function Home({ go }: { go: (t: Tab) => void }) {
   const pending = s.expenses.filter(e => e.status === 'pending');
   return (
     <>
-      <div class="hero">
-        <div class="lab">Ventes enregistrées aujourd'hui</div>
-        <div class="big num">{fmt(total)} <small>F</small></div>
-        <div class="lab">{sales.length} vente{sales.length > 1 ? 's' : ''} · la dernière à {sales.length ? time(sales[sales.length - 1].at) : '—'}</div>
+            <div class="hero">
+        <div>
+          <div class="lab">Ventes enregistrées aujourd'hui</div>
+          <div class="big num">{fmt(total)} <small>F</small></div>
+        </div>
+        <div class="hero-line"><span>{sales.length ? `${sales.length} vente${sales.length > 1 ? 's' : ''} · la dernière à ${time(sales[sales.length - 1].at)}` : 'Pas encore de vente aujourd\'hui'}</span></div>
         <button class="btn pri big" onClick={() => go('vendre')}><Icon n="plus" size={18} /> Enregistrer une vente</button>
+        <button class="btn hero-2" onClick={() => go('depenses')}><Icon n="receipt" size={16} /> Ajouter une dépense</button>
       </div>
+
+      <Tip id="accueil-gerant" title="Un client paie ? Enregistrez la vente tout de suite.">Le propriétaire la voit en direct.</Tip>
 
       {mine.length > 0 && (
         <Section title="Messages du propriétaire">
           <div class="card list">
             {mine.map(r => (
               <div class="row" key={r.id}>
-                <span class="mico" style={{ background: 'var(--accent)' }}><Icon n="bell" size={16} /></span>
+                <span class="mico lime"><Icon n="bell" size={16} /></span>
                 <div class="main"><div class="ttl wrap">{r.text}</div><div class="sub">{time(r.at)}{r.due ? ` · pour ${r.due === t ? "aujourd'hui" : r.due}` : ''}</div></div>
                 {!r.ackAt ? <button class="btn sm" onClick={() => ackReminder(r.id)}>J'ai lu</button>
                   : <button class="btn sm pri" onClick={() => { ackReminder(r.id, true); toast('Le propriétaire est prévenu'); }}>C'est fait</button>}
+              </div>
+            ))}
+          </div>
+        </Section>
+      )}
+
+      {sales.length > 0 && (
+        <Section title="Mes dernières ventes">
+          <div class="card list">
+            {sales.slice(-3).reverse().map(x => (
+              <div class="row" key={x.id}>
+                <MethodBadge m={x.method} />
+                <div class="main"><div class="ttl">{x.items.map(itemLabel).join(', ')}</div><div class="sub">{time(x.at)} · {METHODS[x.method].name}</div></div>
+                <span class="amt"><Money v={x.total} /></span>
               </div>
             ))}
           </div>

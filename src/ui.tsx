@@ -37,6 +37,11 @@ export function Icon({ n, size = 22 }: { n: string; size?: number }) {
   return <svg class="ic" viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" dangerouslySetInnerHTML={{ __html: ICONS[n] ?? '' }} />;
 }
 
+/** Formes rondes décoratives du haut des écrans d'accueil, avec le logo. */
+export const Deco = ({ sm }: { sm?: boolean }) => (
+  <div class={'deco' + (sm ? ' sm' : '')} aria-hidden="true"><i class="d1" /><i class="d2" /><span class="logo">S</span></div>
+);
+
 export const Money = ({ v, cls = '' }: { v: number; cls?: string }) => <span class={'num ' + cls}>{fmt(v)}&nbsp;F</span>;
 
 export function MethodBadge({ m }: { m: PayMethod }) {
@@ -158,4 +163,19 @@ export function Bars({ data, highlight }: { data: { label: string; v: number; su
 export function Split({ parts }: { parts: { v: number; color: string }[] }) {
   const total = parts.reduce((a, p) => a + p.v, 0) || 1;
   return <div class="split">{parts.filter(p => p.v > 0).map((p, i) => <i key={i} style={{ flex: p.v / total, background: p.color }} />)}</div>;
+}
+
+/** Conseil affiché une seule fois (premier passage), que l'on ferme d'un geste. */
+export function Tip({ id, title, children }: { id: string; title: string; children?: ComponentChildren }) {
+  const key = 'salome-conseil-' + id;
+  const [open, setOpen] = useState(() => { try { return !localStorage.getItem(key); } catch { return false; } });
+  if (!open) return null;
+  const close = () => { try { localStorage.setItem(key, '1'); } catch { /* */ } setOpen(false); };
+  return (
+    <div class="tip" role="note">
+      <span class="tip-i" aria-hidden="true"><Icon n="bell" size={16} /></span>
+      <div><b>{title}</b>{children && <p>{children}</p>}</div>
+      <button class="btn sm" onClick={close}>Compris</button>
+    </div>
+  );
 }
