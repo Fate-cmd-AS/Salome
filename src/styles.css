@@ -1,28 +1,18 @@
 /* Salomé : mobile d'abord (iPhone et Android d'entrée de gamme). Polices système : rien à télécharger. */
+/* Thème : fond vert très foncé, crème pour les accents, montants positifs en vert (#005712 sur crème), pertes en rouge */
 :root{
-  --bg:#F3EEEF; --surface:#FFFFFF; --surface-2:#FAF7F7; --ink:#1F1416; --muted:#6B5E60; --line:#E8DFE0;
-  --accent:#960018; --accent-ink:#FFFFFF; --accent-soft:#F8E3E6;
-  --ok:#1E7A4F; --ok-soft:#E1F2E8;
-  --warn:#9A6312; --warn-soft:#FBEFD6; --danger:#B42318; --danger-soft:#FCE5E1;
-  --hero:#960018; --hero-ink:#FFFFFF;
-  --wave:#1C8FDB; --om:#E8710E; --mtn:#C99A00; --moov:#2A56C6; --cash:#6B5E60;
+  --bg:#06120B; --surface:#0E2016; --surface-2:#0A1910; --ink:#F3EAD3; --muted:#A6B2A3; --line:#1F3829;
+  --accent:#EFE3C2; --accent-ink:#06120B; --accent-soft:#25301F;
+  --ok:#3DB35A; --ok-soft:#123321;
+  --pos:#3DB35A; --pos-strong:#005712;
+  --warn:#E5B24C; --warn-soft:#33270E; --danger:#FF6B5E; --danger-soft:#3B1712;
+  --hero:#EFE3C2; --hero-ink:#06120B;
+  --wave:#1C8FDB; --om:#E8710E; --mtn:#C99A00; --moov:#2A56C6; --cash:#A6B2A3;
   --f-body:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --f-num:ui-monospace, "SF Mono", "Roboto Mono", Menlo, monospace;
   --safe-t:env(safe-area-inset-top,0px); --safe-b:env(safe-area-inset-bottom,0px);
-  color-scheme:light;
+  color-scheme:dark;
 }
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#120D0E; --surface:#1C1517; --surface-2:#221A1C; --ink:#F2E9EA; --muted:#A8999B; --line:#3A2D30;
-  --accent:#FF5C73; --accent-ink:#2A0007; --accent-soft:#3D1820;
-  --ok:#5FD39C; --ok-soft:#173528;
-  --warn:#E5B24C; --warn-soft:#33270E; --danger:#F27A69; --danger-soft:#3B1915;
-  --hero:#7A0014; --hero-ink:#FFFFFF; --cash:#A8999B; color-scheme:dark}}
-:root[data-theme="dark"]{
-  --bg:#120D0E; --surface:#1C1517; --surface-2:#221A1C; --ink:#F2E9EA; --muted:#A8999B; --line:#3A2D30;
-  --accent:#FF5C73; --accent-ink:#2A0007; --accent-soft:#3D1820;
-  --ok:#5FD39C; --ok-soft:#173528;
-  --warn:#E5B24C; --warn-soft:#33270E; --danger:#F27A69; --danger-soft:#3B1915;
-  --hero:#7A0014; --hero-ink:#FFFFFF; --cash:#A8999B; color-scheme:dark}
 
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.45;-webkit-text-size-adjust:100%}
@@ -31,7 +21,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 a{color:inherit}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .num{font-family:var(--f-num);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
-.muted{color:var(--muted)} .center{text-align:center} .neg{color:var(--danger)!important}
+.muted{color:var(--muted)} .center{text-align:center} .neg{color:var(--danger)!important} .pos{color:var(--pos)} .hero .pos{color:var(--pos-strong)}
 p{margin:0}
 s{opacity:.6}
 
@@ -73,11 +63,11 @@ s{opacity:.6}
 .hero-top{display:flex;justify-content:space-between;align-items:center}
 .hero-kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;border-top:1px solid color-mix(in srgb,var(--hero-ink) 18%,transparent);padding-top:10px}
 .hero-kpis div{display:grid;gap:2px}.hero-kpis b{font-size:15px}
-.hero .btn.pri{margin-top:4px;background:#fff;border-color:#fff;color:var(--accent)}
+.hero .btn.pri{margin-top:4px;background:var(--hero-ink);border-color:var(--hero-ink);color:var(--hero)}
 .delta{font-size:12.5px;font-weight:600}
-.delta.up{color:#5FD8A6}.delta.down{color:#FF9C8A}
+.delta.up{color:var(--pos-strong)}.delta.down{color:#B42318}
 .live{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em}
-.live::before{content:"";width:7px;height:7px;border-radius:50%;background:#FFFFFF;animation:blink 1.4s ease-in-out infinite}
+.live::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--pos-strong);animation:blink 1.4s ease-in-out infinite}
 @keyframes blink{50%{opacity:.25}}
 .split{display:flex;height:8px;border-radius:4px;overflow:hidden;gap:2px;background:color-mix(in srgb,var(--hero-ink) 12%,transparent)}
 .split i{display:block}

@@ -91,13 +91,13 @@ function Home({ alerts, go }: { alerts: Alert[]; go: (t: string, ref?: string) =
       <div class="hero">
         <div class="hero-top"><span class="live">En direct</span><span class="hero-r"><span class="lab">mis à jour {sales.length ? ago(sales[sales.length - 1].at) : '—'}</span><button class="eye-btn" onClick={toggleHide} aria-label={hide ? 'Afficher les montants' : 'Masquer les montants'} aria-pressed={hide}><Icon n={hide ? 'eyeoff' : 'eye'} size={18} /></button></span></div>
         <div class="lab">Recette d'aujourd'hui</div>
-        <div class="big num">{M(rev)} <small>F CFA</small></div>
+        <div class={'big num' + (hide ? '' : ' pos')}>{M(rev)} <small>F CFA</small></div>
         {avgSoFar > 0 && <div class={'delta ' + (delta < -0.15 ? 'down' : 'up')}>{delta >= 0 ? '▲' : '▼'} {Math.abs(Math.round(delta * 100))} % par rapport aux mêmes jours à {h} h</div>}
         <Split parts={byM.map(x => ({ v: x.v, color: METHODS[x.k].color }))} />
         <div class="legend">{byM.filter(x => x.v).map(x => <span key={x.k}><i style={{ background: METHODS[x.k].color }} />{METHODS[x.k].name} <b class="num">{M(x.v)}</b></span>)}</div>
         <div class="hero-kpis">
-          <button class="kpi-btn" onClick={() => setMmOpen(true)}><span class="lab">Reçu sur vos comptes mobiles</span><b class="num">{MF(mmDirect)} <Icon n="right" size={14} /></b></button>
-          <div><span class="lab">Espèces attendues en caisse</span><b class="num">{MF(expectedCash(t))}</b></div>
+          <button class="kpi-btn" onClick={() => setMmOpen(true)}><span class="lab">Reçu sur vos comptes mobiles</span><b class={'num' + (!hide && mmDirect > 0 ? ' pos' : '')}>{MF(mmDirect)} <Icon n="right" size={14} /></b></button>
+          <div><span class="lab">Espèces attendues en caisse</span><b class={'num' + (!hide && expectedCash(t) > 0 ? ' pos' : '')}>{MF(expectedCash(t))}</b></div>
         </div>
       </div>
 
@@ -127,7 +127,7 @@ function Home({ alerts, go }: { alerts: Alert[]; go: (t: string, ref?: string) =
       <div class="grid2">
         <button class="card mini btnrow" onClick={() => go('caisse')}>
           <span class="lab">Caisse d'hier</span>
-          {yClose ? <><b class={'num ' + (yClose.gap < 0 ? 'neg' : '')}>{yClose.gap === 0 ? 'Juste' : hide ? HIDDEN : signedF(yClose.gap)}</b><span class="sub">{MF(yClose.counted)} comptés</span></> : <><b>Non clôturée</b><span class="sub">à demander</span></>}
+          {yClose ? <><b class={'num ' + (hide ? '' : yClose.gap < 0 ? 'neg' : yClose.gap > 0 ? 'pos' : '')}>{yClose.gap === 0 ? 'Juste' : hide ? HIDDEN : signedF(yClose.gap)}</b><span class="sub">{MF(yClose.counted)} comptés</span></> : <><b>Non clôturée</b><span class="sub">à demander</span></>}
         </button>
         <button class="card mini btnrow" onClick={() => go('equipe')}>
           <span class="lab">Équipe présente</span><b class="num">{present} / {team.length}</b><span class="sub">pointage avec photo</span>
@@ -253,7 +253,7 @@ function Alerts({ alerts, go }: { alerts: Alert[]; go: (t: string, ref?: string)
           <button class="row btnrow" key={e.id} onClick={() => setSel(e)}>
             {e.photo ? <img class="thumb" src={e.photo} alt="" /> : <span class="thumb none"><Icon n="receipt" size={16} /></span>}
             <div class="main"><div class="ttl">{e.label}</div><div class="sub">{dayLabel(dayKey(e.at))} à {time(e.at)} · {person(e.byId)?.name}{!e.photo ? ' · sans reçu' : ''}</div></div>
-            <span class="amt"><Money v={e.amount} /></span>
+            <span class="amt"><Money v={e.amount} plain /></span>
           </button>))}</div> : <Empty>Aucune dépense en attente.</Empty>}
       </Section>
       <Section title="Alertes" aside={unseen.length ? <button class="link" onClick={() => markSeen(unseen.map(a => a.id))}>Tout marquer vu</button> : undefined}>

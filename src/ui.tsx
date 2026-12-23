@@ -39,7 +39,8 @@ export function Icon({ n, size = 22 }: { n: string; size?: number }) {
   return <svg class="ic" viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" dangerouslySetInnerHTML={{ __html: ICONS[n] ?? '' }} />;
 }
 
-export const Money = ({ v, cls = '' }: { v: number; cls?: string }) => <span class={'num ' + cls}>{fmt(v)}&nbsp;F</span>;
+// Montant : vert s'il est positif, rouge s'il est négatif ; plain = dépense ou paiement sortant, couleur neutre
+export const Money = ({ v, cls = '', plain = false }: { v: number; cls?: string; plain?: boolean }) => <span class={'num ' + (plain ? '' : v > 0 ? 'pos ' : v < 0 ? 'neg ' : '') + cls}>{fmt(v)}&nbsp;F</span>;
 
 // Masquer les montants de l'accueil (réglage propre à ce téléphone)
 const HIDE_KEY = 'salome-hide-amounts';

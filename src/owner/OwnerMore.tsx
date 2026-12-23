@@ -126,7 +126,7 @@ function Payroll() {
               <span class="av sm">{p.name[0]}</span>
               <div class="main"><div class="ttl">{p.name} <span class="sub">· {p.job}</span></div>
                 <div class="sub">{fmt(l.base)} F{l.absentDays ? ` · ${l.absentDays} j. absent (−${fmt(l.deduction)})` : ''}{l.advances ? ` · avance −${fmt(l.advances)}` : ''}{l.bonus ? ` · prime +${fmt(l.bonus)}` : ''}</div></div>
-              <div class="amt"><Money v={l.net} />{l.paidAt ? <Pill k="ok">Payé {dateShort(l.paidAt)}</Pill> : !l.base ? <Pill k="bad">Salaire à définir</Pill> : <Pill k="warn">À payer</Pill>}</div>
+              <div class="amt"><Money v={l.net} plain />{l.paidAt ? <Pill k="ok">Payé {dateShort(l.paidAt)}</Pill> : !l.base ? <Pill k="bad">Salaire à définir</Pill> : <Pill k="warn">À payer</Pill>}</div>
             </button>
           );
         })}
@@ -161,7 +161,7 @@ function PaySheet({ month, line, onClose }: { month: string; line: PayLine; onCl
       <div class="kv"><span>Avances déjà versées</span><span class="num">−{fmt(l.advances)} F</span></div>
       <Field label="Retenue d'absence (modifiable)"><NumInput value={l.deduction} onInput={v => upd({ deduction: Number(v) || 0 })} /></Field>
       <Field label="Prime"><NumInput value={l.bonus} onInput={v => upd({ bonus: Number(v) || 0 })} /></Field>
-      <div class="kv tot"><span>Net à payer</span><Money v={l.net} /></div>
+      <div class="kv tot"><span>Net à payer</span><Money v={l.net} plain /></div>
       <Field label="Payer par"><div class="meths">{METHOD_KEYS.filter(k => k !== 'cash').map(k => <button key={k} aria-pressed={m === k} onClick={() => setM(k)}><MethodBadge m={k} />{METHODS[k].name.split(' ')[0]}</button>)}</div></Field>
       <p class="hint">Vers le {phonePretty(p.phone)}. Le salaire arrive directement chez {p.name}, sans passer par la caisse. (Démo : paiement simulé.)</p>
     </Sheet>
@@ -192,7 +192,7 @@ export function CashPage({ focus }: { focus?: string }) {
   const c = sel ? closeOf(sel) : undefined;
   return (
     <>
-      <div class="kpis"><div><span>Écart sur 7 jours</span><b class={'num ' + (weekGap < 0 ? 'neg' : '')}>{signedF(weekGap)}</b></div><div><span>Clôtures faites</span><b class="num">{week.length} / 7</b></div><div><span>Seuil d'alerte</span><b class="num">{fmt(s.business.settings.cashGapAlert)}</b></div></div>
+      <div class="kpis"><div><span>Écart sur 7 jours</span><b class={'num ' + (weekGap < 0 ? 'neg' : weekGap > 0 ? 'pos' : '')}>{signedF(weekGap)}</b></div><div><span>Clôtures faites</span><b class="num">{week.length} / 7</b></div><div><span>Seuil d'alerte</span><b class="num">{fmt(s.business.settings.cashGapAlert)}</b></div></div>
       <p class="hint">La gérante compte la caisse sans voir le montant attendu. Salomé calcule : fond de caisse + ventes en espèces − dépenses.</p>
       <div class="card list">
         {days.map(d => {
@@ -200,7 +200,7 @@ export function CashPage({ focus }: { focus?: string }) {
           return (
             <button class="row btnrow" key={d} onClick={() => c && setSel(d)} disabled={!c}>
               <div class="main"><div class="ttl">{dayLabel(d)}</div><div class="sub">{c ? `${F(c.counted)} comptés · ${F(c.expected)} attendus` : d === t ? 'Pas encore clôturée' : 'Pas de clôture'}</div></div>
-              {c ? <span class={'amt num ' + (c.gap < 0 ? 'neg' : '')}>{c.gap === 0 ? 'Juste' : signedF(c.gap)}</span> : <Pill k={d === t ? 'mute' : 'warn'}>{d === t ? 'En cours' : 'Manquante'}</Pill>}
+              {c ? <span class={'amt num ' + (c.gap < 0 ? 'neg' : c.gap > 0 ? 'pos' : '')}>{c.gap === 0 ? 'Juste' : signedF(c.gap)}</span> : <Pill k={d === t ? 'mute' : 'warn'}>{d === t ? 'En cours' : 'Manquante'}</Pill>}
             </button>
           );
         })}
@@ -210,7 +210,7 @@ export function CashPage({ focus }: { focus?: string }) {
           <div class="kv"><span>Comptée à</span><b>{time(c.at)} par {person(c.byId)?.name}</b></div>
           <div class="kv"><span>Attendu (calculé)</span><Money v={c.expected} /></div>
           <div class="kv"><span>Compté</span><Money v={c.counted} /></div>
-          <div class={'kv tot ' + (c.gap < 0 ? 'neg' : '')}><span>Écart</span><span class="num">{signedF(c.gap)}</span></div>
+          <div class={'kv tot ' + (c.gap < 0 ? 'neg' : c.gap > 0 ? 'pos' : '')}><span>Écart</span><span class="num">{signedF(c.gap)}</span></div>
           {c.detail && <p class="muted">Détail : {Object.entries(c.detail).sort((a, b) => Number(b[0]) - Number(a[0])).map(([d, n]) => `${n} × ${fmt(Number(d))}`).join(' · ')}</p>}
           {c.note && <p>Remarque : « {c.note} »</p>}
           {c.photo && <img class="receipt-img" src={c.photo} alt="Photo du tiroir" />}
@@ -316,7 +316,7 @@ export function InvoicesPage() {
       <div class="card list">{list.length ? list.map(i => (
         <button class="row btnrow" key={i.id} onClick={() => setEdit(i)}>
           <div class="main"><div class="ttl">{i.party}</div><div class="sub">{i.number} · échéance {dateShort(i.dueAt)}</div></div>
-          <div class="amt"><Money v={i.total} />{i.paidAt ? <Pill k="ok">Payée</Pill> : i.dueAt < now ? <Pill k="bad">En retard</Pill> : <Pill k="warn">En attente</Pill>}</div>
+          <div class="amt"><Money v={i.total} plain={k !== 'client'} />{i.paidAt ? <Pill k="ok">Payée</Pill> : i.dueAt < now ? <Pill k="bad">En retard</Pill> : <Pill k="warn">En attente</Pill>}</div>
         </button>)) : <Empty>Aucune facture.</Empty>}</div>
       {edit && <InvoiceSheet inv={edit} onClose={() => setEdit(null)} />}
     </>
