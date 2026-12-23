@@ -186,7 +186,7 @@ export function Tip({ id, title, children }: { id: string; title: string; childr
 // ---------- montants masqués (accueil) ----------
 // Choix gardé sur le téléphone : on peut ouvrir l'appli devant quelqu'un sans montrer les chiffres.
 const HIDE_KEY = 'salome-hide-amounts'; // même clé que la version en ligne : le choix déjà fait est gardé
-let hidden = (() => { try { return localStorage.getItem(HIDE_KEY) === '1'; } catch { return false; } })();
+let hidden = (() => { try { return localStorage.getItem(HIDE_KEY) !== '0'; } catch { return true; } })(); // masqués par défaut (demande d'Alem)
 const hideSubs = new Set<(v: boolean) => void>();
 export function useHidden(): [boolean, () => void] {
   const [v, setV] = useState(hidden);
