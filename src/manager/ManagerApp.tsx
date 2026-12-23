@@ -57,7 +57,7 @@ function Home({ go }: { go: (t: Tab) => void }) {
             <div class="hero">
         <div class="hero-top"><div class="lab">Ventes enregistrées aujourd'hui</div><EyeButton hide={hide} onToggle={toggleHide} /></div>
         <div>
-          <div class="big num">{mask(hide, fmt(total))} <small>F</small></div>
+          <div class={'big num' + (hide ? '' : ' pos')}>{mask(hide, fmt(total))} <small>F</small></div>
         </div>
         <div class="hero-line"><span>{sales.length ? `${sales.length} vente${sales.length > 1 ? 's' : ''} · la dernière à ${time(sales[sales.length - 1].at)}` : 'Pas encore de vente aujourd\'hui'}</span></div>
         <button class="btn pri big" onClick={() => go('vendre')}><Icon n="plus" size={18} /> Enregistrer une vente</button>
@@ -117,7 +117,7 @@ function Home({ go }: { go: (t: Tab) => void }) {
       {pending.length > 0 && (
         <Section title="En attente du propriétaire">
           <div class="card list">
-            {pending.map(e => <div class="row" key={e.id}><div class="main"><div class="ttl">{e.label}</div><div class="sub">{time(e.at)} · {e.photo ? 'reçu joint' : 'sans reçu'}</div></div><span class="amt"><Money v={e.amount} /></span></div>)}
+            {pending.map(e => <div class="row" key={e.id}><div class="main"><div class="ttl">{e.label}</div><div class="sub">{time(e.at)} · {e.photo ? 'reçu joint' : 'sans reçu'}</div></div><span class="amt"><Money v={e.amount} plain /></span></div>)}
           </div>
         </Section>
       )}
@@ -343,7 +343,7 @@ function Expenses() {
           <div class="row" key={e.id}>
             {e.photo ? <img class="thumb" src={e.photo} alt="" /> : <span class="thumb none"><Icon n="receipt" size={16} /></span>}
             <div class="main"><div class="ttl">{e.label}</div><div class="sub">{dayKey(e.at) === today() ? time(e.at) : new Date(e.at).toLocaleDateString('fr-FR')} · {e.category}</div></div>
-            <div class="amt"><Money v={e.amount} />{st[e.status]}</div>
+            <div class="amt"><Money v={e.amount} plain />{st[e.status]}</div>
           </div>
         ))}
       </div>

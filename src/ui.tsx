@@ -44,7 +44,8 @@ export const Deco = ({ sm }: { sm?: boolean }) => (
   <div class={'deco' + (sm ? ' sm' : '')} aria-hidden="true"><i class="d1" /><i class="d2" /><span class="logo">S</span></div>
 );
 
-export const Money = ({ v, cls = '' }: { v: number; cls?: string }) => <span class={'num ' + cls}>{fmt(v)}&nbsp;F</span>;
+// Montant : vert s'il est positif, rouge s'il est négatif ; plain = dépense ou paiement sortant, couleur neutre
+export const Money = ({ v, cls = '', plain = false }: { v: number; cls?: string; plain?: boolean }) => <span class={'num ' + (plain ? '' : v > 0 ? 'pos ' : v < 0 ? 'neg ' : '') + cls}>{fmt(v)}&nbsp;F</span>;
 
 
 export function MethodBadge({ m }: { m: PayMethod }) {

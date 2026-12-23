@@ -103,15 +103,15 @@ function Home({ alerts, go }: { alerts: Alert[]; go: (t: string, ref?: string) =
         <div class="hero-top"><span class="live">En direct</span><EyeButton hide={hide} onToggle={toggleHide} /></div>
         <div>
           <div class="lab">Recette d'aujourd'hui</div>
-          <div class="big num">{M(fmt(rev))} <small>F CFA</small></div>
+          <div class={'big num' + (hide ? '' : ' pos')}>{M(fmt(rev))} <small>F CFA</small></div>
         </div>
         <div class="hero-line">
           <span>{sales.length ? `${sales.length} vente${sales.length > 1 ? 's' : ''} · dernière ${ago(last.at)}` : 'Pas encore de vente'}</span>
           {avgSoFar > 0 && pct > 0 && <span class={'delta ' + (delta < -0.15 ? 'down' : 'up')}>{delta >= 0 ? '▲' : '▼'} {pct} % {delta >= 0 ? 'de plus' : 'de moins'} que d'habitude à {h} h</span>}
         </div>
         <div class="hero-kpis">
-          <button class="kpi-b" onClick={() => setDetail('mm')}><span class="lab">Mobile Money reçu</span><b class="num">{M(F(mmDirect))}</b><span class="kpi-more">Par compte <Icon n="right" size={12} /></span></button>
-          <button class="kpi-b" onClick={() => setDetail('cash')}><span class="lab">Espèces en caisse</span><b class={'num' + (cash < 0 && !hide ? ' neg' : '')}>{M(F(cash))}</b><span class="kpi-more">Le calcul <Icon n="right" size={12} /></span></button>
+          <button class="kpi-b" onClick={() => setDetail('mm')}><span class="lab">Mobile Money reçu</span><b class={'num' + (!hide && mmDirect > 0 ? ' pos' : '')}>{M(F(mmDirect))}</b><span class="kpi-more">Par compte <Icon n="right" size={12} /></span></button>
+          <button class="kpi-b" onClick={() => setDetail('cash')}><span class="lab">Espèces en caisse</span><b class={'num' + (hide ? '' : cash < 0 ? ' neg' : cash > 0 ? ' pos' : '')}>{M(F(cash))}</b><span class="kpi-more">Le calcul <Icon n="right" size={12} /></span></button>
         </div>
       </div>
 
@@ -138,7 +138,7 @@ function Home({ alerts, go }: { alerts: Alert[]; go: (t: string, ref?: string) =
       <div class="grid2">
         <button class="card mini btnrow" onClick={() => go('caisse')}>
           <span class="lab">Caisse d'hier</span>
-          {yClose ? <><b class={'num ' + (yClose.gap < 0 && !hide ? 'neg' : '')}>{yClose.gap === 0 ? 'Juste' : M(signedF(yClose.gap))}</b><span class="sub">{M(F(yClose.counted))} comptés</span></> : <><b>Non clôturée</b><span class="sub">à demander</span></>}
+          {yClose ? <><b class={'num ' + (hide ? '' : yClose.gap < 0 ? 'neg' : yClose.gap > 0 ? 'pos' : '')}>{yClose.gap === 0 ? 'Juste' : M(signedF(yClose.gap))}</b><span class="sub">{M(F(yClose.counted))} comptés</span></> : <><b>Non clôturée</b><span class="sub">à demander</span></>}
         </button>
         <button class="card mini btnrow" onClick={() => go('equipe')}>
           <span class="lab">Équipe présente</span><b class="num">{present} / {team.length}</b><span class="sub">pointage avec photo</span>
@@ -176,10 +176,10 @@ function MobileMoneySheet({ hide, onClose }: { hide: boolean; onClose: () => voi
             <MethodBadge m={r.k} />
             <div class="main"><div class="ttl">{METHODS[r.k].name}{s.business.mmAccounts?.[r.k] ? <span class="acct"> · {s.business.mmAccounts[r.k]}</span> : null}</div>
               <div class="sub">{r.n ? `${r.n} paiement${r.n > 1 ? 's' : ''} reçu${r.n > 1 ? 's' : ''}` : 'Aucun paiement'}{r.wn ? <> · <Pill k="bad">{r.wn} non reçu{r.wn > 1 ? 's' : ''} : {M(F(r.wv))}</Pill></> : null}</div></div>
-            <span class="amt num">{M(F(r.v))}</span>
+            <span class={'amt num' + (!hide && r.v > 0 ? ' pos' : '')}>{M(F(r.v))}</span>
           </div>
         ))}
-        <div class="kv tot"><span>Total reçu</span><b class="num">{M(F(total))}</b></div>
+        <div class="kv tot"><span>Total reçu</span><b class={'num' + (!hide && total > 0 ? ' pos' : '')}>{M(F(total))}</b></div>
       </div>
       {missing > 0 && <div class="banner bad">{M(F(missing))} déclarés payés en Mobile Money n'ont pas été confirmés par l'opérateur. Vérifiez sur le compte concerné.</div>}
       <p class="hint">Seuls les paiements confirmés par l'opérateur sont comptés comme reçus. Les numéros des comptes se renseignent dans Plus, puis Réglages, « Comptes Mobile Money ».</p>
@@ -201,7 +201,7 @@ function CashSheet({ hide, onClose, go }: { hide: boolean; onClose: () => void; 
         <div class="kv"><span>Fond de caisse du matin</span><b class="num">{M(F(s.business.openingFloat))}</b></div>
         <div class="kv"><span>+ Ventes payées en espèces</span><b class="num">{M(F(cashIn))}</b></div>
         <div class="kv"><span>− Dépenses payées avec la caisse</span><b class="num">{M(F(out))}</b></div>
-        <div class="kv tot"><span>Doit être dans le tiroir</span><b class={'num' + (total < 0 && !hide ? ' neg' : '')}>{M(F(total))}</b></div>
+        <div class="kv tot"><span>Doit être dans le tiroir</span><b class={'num' + (hide ? '' : total < 0 ? ' neg' : total > 0 ? ' pos' : '')}>{M(F(total))}</b></div>
       </div>
       <p class="hint">Le soir, la gérante compte le tiroir sans voir ce montant. L'appli compare et vous prévient en cas d'écart.</p>
     </Sheet>
@@ -340,7 +340,7 @@ function Alerts({ alerts, go }: { alerts: Alert[]; go: (t: string, ref?: string)
           <button class="row btnrow" key={e.id} onClick={() => setSel(e)}>
             {e.photo ? <img class="thumb" src={e.photo} alt="" /> : <span class="thumb none"><Icon n="receipt" size={16} /></span>}
             <div class="main"><div class="ttl">{e.label}</div><div class="sub">{dayLabel(dayKey(e.at))} à {time(e.at)} · {person(e.byId)?.name}{!e.photo ? ' · sans reçu' : ''}</div></div>
-            <span class="amt"><Money v={e.amount} /></span>
+            <span class="amt"><Money v={e.amount} plain /></span>
           </button>))}</div> : <Empty>Aucune dépense en attente.</Empty>}
       </Section>
       <Section title="Alertes" aside={unseen.length ? <button class="link" onClick={() => markSeen(unseen.map(a => a.id))}>Tout marquer vu</button> : undefined}>

@@ -4,34 +4,21 @@
 @font-face{font-family:"Salome Sans";font-style:normal;font-weight:200 800;font-display:swap;
   src:url(./fonts/plus-jakarta-sans-latin-wght-normal.woff2) format("woff2-variations"),url(./fonts/plus-jakarta-sans-latin-wght-normal.woff2) format("woff2")}
 :root{
-  --cream:#FAF7F7; --lime:#960018; --on-lime:#FFFFFF; --lime-2:#7A0014; --lime-soft:#F8E3E6; --peri:#E4A3AD; --peri-soft:#F8E3E6; --navy:#1F1416;
-  --bg:#F3EEEF; --surface:#FFFFFF; --surface-2:#FAF7F7; --ink:#1F1416; --muted:#6B5E60; --line:#E8DFE0; --line-2:#D9CDCF;
-  --accent:#960018; --accent-ink:#FFFFFF; --accent-soft:#F8E3E6; --link:#960018;
-  --ok:#1E7A4F; --ok-soft:#E1F2E8;
-  --warn:#9A6312; --warn-soft:#FBEFD6; --danger:#B42318; --danger-soft:#FCE5E1;
-  --hero:#960018; --hero-ink:#FFFFFF; --hero-deco:#A6122B; --bars:#D9C3C6;
-  --wave:#1C8FDB; --om:#E8710E; --mtn:#C99A00; --moov:#2A56C6; --cash:#6B5E60;
+  /* Thème unique, sombre : vert très foncé, crème pour les accents ; montants positifs en vert, pertes en rouge */
+  --cream:#F3EAD3; --lime:#EFE3C2; --on-lime:#06120B; --lime-2:#D9CBA3; --lime-soft:#25301F; --peri:#2F5A40; --peri-soft:#25301F; --navy:#06120B;
+  --bg:#06120B; --surface:#0E2016; --surface-2:#0A1910; --ink:#F3EAD3; --muted:#A6B2A3; --line:#1F3829; --line-2:#2C4A37;
+  --accent:#EFE3C2; --accent-ink:#06120B; --accent-soft:#25301F; --link:#EFE3C2;
+  --ok:#3DB35A; --ok-soft:#123321; --pos:#3DB35A; --pos-strong:#005712;
+  --warn:#E5B24C; --warn-soft:#33270E; --danger:#FF6B5E; --danger-soft:#3B1712;
+  --hero:#EFE3C2; --hero-ink:#06120B; --hero-deco:#E4D6AE; --bars:#2C4A37;
+  --wave:#1C8FDB; --om:#E8710E; --mtn:#C99A00; --moov:#2A56C6; --cash:#A6B2A3;
   --f-body:"Salome Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --f-num:var(--f-body);
   --f-mono:ui-monospace, "SF Mono", "Roboto Mono", Menlo, monospace;
   --r-card:22px; --r-ctl:16px;
   --safe-t:env(safe-area-inset-top,0px); --safe-b:env(safe-area-inset-bottom,0px);
-  color-scheme:light;
+  color-scheme:dark;
 }
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#120D0E; --surface:#1C1517; --surface-2:#221A1C; --ink:#F2E9EA; --muted:#A8999B; --line:#3A2D30; --line-2:#4A3A3D;
-  --accent:#FF5C73; --accent-ink:#2A0007; --accent-soft:#3D1820; --link:#FF8A9A;
-  --lime:#FF5C73; --on-lime:#2A0007; --lime-2:#FF8A9A; --peri:#B0566A; --navy:#2A0007; --hero:#7A0014; --hero-deco:#8A0A20; --bars:#5A3F44;
-  --ok:#5FD39C; --ok-soft:#173528; --peri-soft:#3D1820; --lime-soft:#3D1820;
-  --warn:#E5B24C; --warn-soft:#33270E; --danger:#F27A69; --danger-soft:#3B1915;
-  --cash:#A8999B; color-scheme:dark}}
-:root[data-theme="dark"]{
-  --bg:#120D0E; --surface:#1C1517; --surface-2:#221A1C; --ink:#F2E9EA; --muted:#A8999B; --line:#3A2D30; --line-2:#4A3A3D;
-  --accent:#FF5C73; --accent-ink:#2A0007; --accent-soft:#3D1820; --link:#FF8A9A;
-  --lime:#FF5C73; --on-lime:#2A0007; --lime-2:#FF8A9A; --peri:#B0566A; --navy:#2A0007; --hero:#7A0014; --hero-deco:#8A0A20; --bars:#5A3F44;
-  --ok:#5FD39C; --ok-soft:#173528; --peri-soft:#3D1820; --lime-soft:#3D1820;
-  --warn:#E5B24C; --warn-soft:#33270E; --danger:#F27A69; --danger-soft:#3B1915;
-  --cash:#A8999B; color-scheme:dark}
 
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.45;-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased}
@@ -41,7 +28,7 @@ input,select,textarea{font-family:inherit}
 a{color:inherit}
 :focus-visible{outline:3px solid var(--peri);outline-offset:2px}
 .num{font-family:var(--f-num);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
-.muted{color:var(--muted)} .center{text-align:center} .neg{color:var(--danger)!important}
+.muted{color:var(--muted)} .center{text-align:center} .neg{color:var(--danger)!important} .pos{color:var(--pos)} .hero .pos{color:var(--pos-strong)}
 p{margin:0}
 s{opacity:.6}
 
@@ -88,13 +75,13 @@ s{opacity:.6}
 .hero .big small{font-size:15px;opacity:.75;font-weight:700;letter-spacing:0}
 .hero-top{display:flex;justify-content:space-between;align-items:center}
 .hero-kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-top:4px}
-.hero-kpis div{display:grid;gap:2px;background:rgba(255,255,255,.14);border-radius:16px;padding:10px 12px}
+.hero-kpis div{display:grid;gap:2px;background:rgba(6,18,11,.07);border-radius:16px;padding:10px 12px}
 .hero-kpis b{font-size:16px;font-weight:800}
-.hero .btn.pri{margin-top:4px;background:#fff;border-color:#fff;color:#960018}
-.delta{justify-self:start;font-size:12.5px;font-weight:700;padding:4px 10px;border-radius:999px;background:#fff;color:#1E7A4F}
-.delta.down{background:#fff;color:#B42318}
-.live{display:inline-flex;align-items:center;gap:7px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;background:rgba(0,0,0,.28);color:#fff;padding:5px 10px 5px 9px;border-radius:999px}
-.live::before{content:"";width:7px;height:7px;border-radius:50%;background:#5FD39C;animation:blink 1.4s ease-in-out infinite}
+.hero .btn.pri{margin-top:4px;background:var(--hero-ink);border-color:var(--hero-ink);color:var(--hero)}
+.delta{justify-self:start;font-size:12.5px;font-weight:700;padding:4px 10px;border-radius:999px;background:rgba(6,18,11,.07);color:var(--pos-strong)}
+.delta.down{color:#B42318}
+.live{display:inline-flex;align-items:center;gap:7px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;background:var(--hero-ink);color:var(--hero);padding:5px 10px 5px 9px;border-radius:999px}
+.live::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--pos);animation:blink 1.4s ease-in-out infinite}
 @keyframes blink{50%{opacity:.25}}
 .split{display:flex;height:10px;border-radius:5px;overflow:hidden;gap:3px;background:color-mix(in srgb,var(--ink) 10%,transparent)}
 .split i{display:block;border-radius:5px}
@@ -255,9 +242,7 @@ table.att{width:100%;border-collapse:collapse;font-size:12px}
 .sheet-f{padding:12px 20px calc(14px + var(--safe-b));background:var(--surface);border-top:1px solid var(--line)}
 @keyframes up{from{transform:translateY(30px);opacity:.4}}
 @keyframes fade{from{opacity:0}}
-.toast{position:fixed;left:50%;transform:translateX(-50%);top:calc(12px + var(--safe-t));z-index:80;background:var(--navy);color:var(--cream);padding:12px 18px;border-radius:18px;font-size:14px;font-weight:700;max-width:calc(100% - 32px);box-shadow:0 12px 30px -10px rgba(31,20,22,.5);animation:fade .2s}
-:root[data-theme="dark"] .toast{background:var(--lime);color:var(--on-lime)}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .toast{background:var(--lime);color:var(--on-lime)}}
+.toast{position:fixed;left:50%;transform:translateX(-50%);top:calc(12px + var(--safe-t));z-index:80;background:var(--lime);color:var(--on-lime);padding:12px 18px;border-radius:18px;font-size:14px;font-weight:700;max-width:calc(100% - 32px);box-shadow:0 12px 30px -10px rgba(0,0,0,.6);animation:fade .2s}
 
 /* Connexion */
 .login{position:relative;overflow:hidden;max-width:440px;margin:0 auto;min-height:100dvh;padding:calc(20px + var(--safe-t)) 22px calc(24px + var(--safe-b));display:flex;flex-direction:column;gap:14px}
@@ -266,15 +251,6 @@ table.att{width:100%;border-collapse:collapse;font-size:12px}
 .deco .d2{position:absolute;right:-70px;top:30px;width:150px;height:150px;border-radius:50%;background:var(--peri)}
 .deco .logo{position:absolute;left:calc(50% - 10px);top:52px}
 .deco.sm{height:92px}.deco.sm .d1{width:170px;height:170px;top:-96px;left:-50px}.deco.sm .d2{width:96px;height:96px;top:-20px;right:-40px}.deco.sm .logo{top:22px;width:48px;height:48px;font-size:24px}
-/* Bleu nuit : les aplats bleu nuit passent en citron, le logo en crème */
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--logo-bg:#FF5C73;--logo-ink:#2A0007}
-  :root:not([data-theme="light"]) .who-b.pri{background:var(--lime);border-color:var(--lime);color:var(--on-lime)}
-  :root:not([data-theme="light"]) .who-b.pri small{color:#3B4470}
-  :root:not([data-theme="light"]) .who-b.pri .av{background:var(--on-lime);color:var(--lime)}}
-:root[data-theme="dark"]{--logo-bg:#FF5C73;--logo-ink:#2A0007}
-:root[data-theme="dark"] .who-b.pri{background:var(--lime);border-color:var(--lime);color:var(--on-lime)}
-:root[data-theme="dark"] .who-b.pri small{color:#3B4470}
-:root[data-theme="dark"] .who-b.pri .av{background:var(--on-lime);color:var(--lime)}
 .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;letter-spacing:-.02em}
 .logo{width:64px;height:64px;border-radius:50%;background:var(--logo-bg,var(--lime));color:var(--logo-ink,var(--on-lime));display:grid;place-items:center;font-size:32px;font-weight:800;letter-spacing:-.04em;line-height:1}
 .brand .logo{width:34px;height:34px;font-size:18px}
@@ -332,8 +308,8 @@ table.att{width:100%;border-collapse:collapse;font-size:12px}
 
 /* Accueil : bloc argent du jour */
 .hero-line{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:13px;font-weight:700}
-.hero .btn.hero-2{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.35);color:#fff;min-height:48px;font-size:15px}
-.hero-kpis .neg{color:#FFD2D8!important}
+.hero .btn.hero-2{background:rgba(6,18,11,.07);border-color:rgba(6,18,11,.18);color:var(--hero-ink);min-height:48px;font-size:15px}
+.hero-kpis .neg{color:#B42318!important}
 
 /* Accueil : « points à vérifier » en une seule ligne */
 .check{display:flex;align-items:center;gap:14px;padding:14px 16px}
@@ -350,13 +326,13 @@ table.att{width:100%;border-collapse:collapse;font-size:12px}
 
 /* Mouvements : les dépenses sortent */
 .mico.out{background:var(--danger-soft);color:var(--danger)}
-.out-amt{color:var(--danger)}
+.out-amt{color:var(--ink)}
 
 /* Masquer / afficher les montants */
-.eye-b{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:999px;padding:6px 12px 6px 10px;min-height:36px;font-size:12.5px;font-weight:800;background:rgba(255,255,255,.16);color:#fff}
-.eye-b[aria-pressed="true"]{background:#fff;color:#960018}
+.eye-b{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:999px;padding:6px 12px 6px 10px;min-height:36px;font-size:12.5px;font-weight:800;background:rgba(6,18,11,.07);color:var(--hero-ink)}
+.eye-b[aria-pressed="true"]{background:var(--hero-ink);color:var(--hero)}
 /* Tuiles du bloc argent : touchables pour le détail */
-.hero-kpis .kpi-b{display:grid;gap:2px;text-align:left;border:0;color:inherit;background:rgba(255,255,255,.14);border-radius:16px;padding:10px 12px}
+.hero-kpis .kpi-b{display:grid;gap:2px;text-align:left;border:0;color:inherit;background:rgba(6,18,11,.07);border-radius:16px;padding:10px 12px}
 .hero-kpis .kpi-b:active{transform:scale(.98)}
 .hero-kpis .kpi-b b{font-size:16px;font-weight:800}
 .kpi-more{display:inline-flex;align-items:center;gap:2px;font-size:11.5px;font-weight:700;opacity:.75;margin-top:2px}
