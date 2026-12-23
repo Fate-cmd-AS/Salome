@@ -1,27 +1,33 @@
-/* Salomé : mobile d'abord (iPhone et Android d'entrée de gamme). Polices système : rien à télécharger. */
-/* Thème : fond vert très foncé, crème pour les accents, montants positifs en vert (#005712 sur crème), pertes en rouge */
+/* Salomé : mobile d’abord (iPhone et Android d’entrée de gamme). */
+/* Thème rouge et crème : rouge #7A0013, fond crème ; montants positifs en vert #005712, pertes en rouge */
+/* Polices (mixte choisi par Alem) : Anallop = nom du commerce, Tokyo Matcha = recette du jour et « EN DIRECT »,
+   Corbel gras = titres, Arial = textes et montants. Appelées par leur nom (polices installées sur l'appareil),
+   sinon remplacées par des polices libres proches embarquées : Arimo, Source Sans 3, Luckiest Guy, Fredoka. */
 :root{
-  --bg:#06120B; --surface:#0E2016; --surface-2:#0A1910; --ink:#F3EAD3; --muted:#A6B2A3; --line:#1F3829;
-  --accent:#EFE3C2; --accent-ink:#06120B; --accent-soft:#25301F;
-  --ok:#3DB35A; --ok-soft:#123321;
-  --pos:#3DB35A; --pos-strong:#005712;
-  --warn:#E5B24C; --warn-soft:#33270E; --danger:#FF6B5E; --danger-soft:#3B1712;
-  --hero:#EFE3C2; --hero-ink:#06120B;
-  --wave:#1C8FDB; --om:#E8710E; --mtn:#C99A00; --moov:#2A56C6; --cash:#A6B2A3;
-  --f-body:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --f-num:ui-monospace, "SF Mono", "Roboto Mono", Menlo, monospace;
+  --bg:#F3E8CF; --surface:#FBF4E4; --surface-2:#F7EEDA; --ink:#2B1416; --muted:#6E5B55; --line:#E3D5B8;
+  --accent:#7A0013; --accent-ink:#FBF4E4; --accent-soft:#F1DACF;
+  --ok:#1E7A4F; --ok-soft:#DCEBD9;
+  --pos:#005712; --pos-strong:#005712;
+  --warn:#9A6312; --warn-soft:#F6E4BE; --danger:#B42318; --danger-soft:#F6DCD2;
+  --hero:#7A0013; --hero-ink:#FBF4E4;
+  --wave:#1C8FDB; --om:#E8710E; --mtn:#C99A00; --moov:#2A56C6; --cash:#6E5B55;
+  --f-body:Arial, Arimo, "Helvetica Neue", Helvetica, Roboto, sans-serif;
+  --f-num:Arial, Arimo, "Helvetica Neue", Helvetica, Roboto, sans-serif;
+  --f-title:Corbel, "Source Sans 3", "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+  --f-display:"Tokyo Matcha", "Luckiest Guy", "Arial Black", "Helvetica Neue", Arial, sans-serif;
+  --f-brand:Anallop, Fredoka, "Avenir Next", Corbel, "Segoe UI", -apple-system, Roboto, sans-serif;
   --safe-t:env(safe-area-inset-top,0px); --safe-b:env(safe-area-inset-bottom,0px);
-  color-scheme:dark;
+  color-scheme:light;
 }
 
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.45;-webkit-text-size-adjust:100%}
+html,body{margin:0;font-variant-numeric:lining-nums;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.45;-webkit-text-size-adjust:100%}
 body.noscroll{overflow:hidden}
 button{font:inherit;color:inherit;cursor:pointer}
 a{color:inherit}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.num{font-family:var(--f-num);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
-.muted{color:var(--muted)} .center{text-align:center} .neg{color:var(--danger)!important} .pos{color:var(--pos)} .hero .pos{color:var(--pos-strong)}
+.num{font-family:var(--f-num);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.muted{color:var(--muted)} .center{text-align:center} .neg{color:var(--danger)!important} .pos{color:var(--pos)} .hero .pos{color:var(--hero-ink)}
 p{margin:0}
 s{opacity:.6}
 
@@ -65,9 +71,9 @@ s{opacity:.6}
 .hero-kpis div{display:grid;gap:2px}.hero-kpis b{font-size:15px}
 .hero .btn.pri{margin-top:4px;background:var(--hero-ink);border-color:var(--hero-ink);color:var(--hero)}
 .delta{font-size:12.5px;font-weight:600}
-.delta.up{color:var(--pos-strong)}.delta.down{color:#B42318}
+.delta.up{color:var(--hero-ink)}.delta.down{color:#FFB4A6}
 .live{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em}
-.live::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--pos-strong);animation:blink 1.4s ease-in-out infinite}
+.live::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--hero-ink);animation:blink 1.4s ease-in-out infinite}
 @keyframes blink{50%{opacity:.25}}
 .split{display:flex;height:8px;border-radius:4px;overflow:hidden;gap:2px;background:color-mix(in srgb,var(--hero-ink) 12%,transparent)}
 .split i{display:block}
@@ -249,3 +255,10 @@ table.att{width:100%;border-collapse:collapse;font-size:12px}
 .kpi-btn{border:0;background:none;color:inherit;padding:0;text-align:left;display:grid;gap:2px;font:inherit}
 .kpi-btn b{display:inline-flex;align-items:center;gap:4px;font-size:15px}
 .masked .bar i{background:var(--line)!important}
+
+/* Polices par rôle */
+.top .t{font-family:var(--f-brand);font-weight:500;font-size:21px}
+.ttl,.alert b,.sec-t h3,.btn,.nav button,.sheet h2,h1,h2{font-family:var(--f-title);font-weight:700}
+.hero .lab{font-family:var(--f-title);font-size:13.5px}
+.hero .big{font-family:var(--f-display);font-weight:400;font-size:44px;letter-spacing:.01em}
+.live{font-family:var(--f-display);font-weight:400;font-size:12px}
