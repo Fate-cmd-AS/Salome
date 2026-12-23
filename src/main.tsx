@@ -1,5 +1,12 @@
 import { render } from 'preact';
 import { useState } from 'preact/hooks';
+// Polices libres (licence OFL / Apache) utilisées quand Arial, Corbel, Tokyo Matcha ou Anallop ne sont pas installées sur l'appareil
+import '@fontsource/arimo/latin-400.css';
+import '@fontsource/arimo/latin-700.css';
+import '@fontsource/source-sans-3/latin-400.css';
+import '@fontsource/source-sans-3/latin-700.css';
+import '@fontsource/luckiest-guy/latin-400.css';
+import '@fontsource/fredoka/latin-500.css';
 import './styles.css';
 import { init, useStore, login, getMode, leaveMode } from './store';
 import { Welcome } from './Welcome';
