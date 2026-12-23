@@ -46,6 +46,7 @@ export const Deco = ({ sm }: { sm?: boolean }) => (
 
 export const Money = ({ v, cls = '' }: { v: number; cls?: string }) => <span class={'num ' + cls}>{fmt(v)}&nbsp;F</span>;
 
+
 export function MethodBadge({ m }: { m: PayMethod }) {
   return <span class="mico" style={{ background: METHODS[m].color }} title={METHODS[m].name}>{METHODS[m].short}</span>;
 }
@@ -184,7 +185,7 @@ export function Tip({ id, title, children }: { id: string; title: string; childr
 
 // ---------- montants masqués (accueil) ----------
 // Choix gardé sur le téléphone : on peut ouvrir l'appli devant quelqu'un sans montrer les chiffres.
-const HIDE_KEY = 'salome-montants-caches';
+const HIDE_KEY = 'salome-hide-amounts'; // même clé que la version en ligne : le choix déjà fait est gardé
 let hidden = (() => { try { return localStorage.getItem(HIDE_KEY) === '1'; } catch { return false; } })();
 const hideSubs = new Set<(v: boolean) => void>();
 export function useHidden(): [boolean, () => void] {

@@ -20,6 +20,8 @@ export interface Business {
     openHour: number; // heure d'ouverture (heure locale du commerce)
     closeHour: number;
   };
+  // comptes marchands Mobile Money liés au commerce (numéro ou nom du compte)
+  mmAccounts?: Partial<Record<PayMethod, string>>;
 }
 
 export interface Person {

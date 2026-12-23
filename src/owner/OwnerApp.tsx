@@ -156,6 +156,7 @@ function Home({ alerts, go }: { alerts: Alert[]; go: (t: string, ref?: string) =
 
 /** Détail « Mobile Money reçu » : un bloc par compte (Wave, Orange Money, MTN, Moov). */
 function MobileMoneySheet({ hide, onClose }: { hide: boolean; onClose: () => void }) {
+  const s = useStore();
   const t = today();
   const sales = okSales(t).filter(x => x.method !== 'cash');
   const M = (v: string) => mask(hide, v);
@@ -173,7 +174,7 @@ function MobileMoneySheet({ hide, onClose }: { hide: boolean; onClose: () => voi
         {rows.map(r => (
           <div class="row" key={r.k}>
             <MethodBadge m={r.k} />
-            <div class="main"><div class="ttl">{METHODS[r.k].name}</div>
+            <div class="main"><div class="ttl">{METHODS[r.k].name}{s.business.mmAccounts?.[r.k] ? <span class="acct"> · {s.business.mmAccounts[r.k]}</span> : null}</div>
               <div class="sub">{r.n ? `${r.n} paiement${r.n > 1 ? 's' : ''} reçu${r.n > 1 ? 's' : ''}` : 'Aucun paiement'}{r.wn ? <> · <Pill k="bad">{r.wn} non reçu{r.wn > 1 ? 's' : ''} : {M(F(r.wv))}</Pill></> : null}</div></div>
             <span class="amt num">{M(F(r.v))}</span>
           </div>
@@ -181,7 +182,7 @@ function MobileMoneySheet({ hide, onClose }: { hide: boolean; onClose: () => voi
         <div class="kv tot"><span>Total reçu</span><b class="num">{M(F(total))}</b></div>
       </div>
       {missing > 0 && <div class="banner bad">{M(F(missing))} déclarés payés en Mobile Money n'ont pas été confirmés par l'opérateur. Vérifiez sur le compte concerné.</div>}
-      <p class="hint">Seuls les paiements confirmés par l'opérateur sont comptés comme reçus.</p>
+      <p class="hint">Seuls les paiements confirmés par l'opérateur sont comptés comme reçus. Les numéros des comptes se renseignent dans Plus, puis Réglages, « Comptes Mobile Money ».</p>
     </Sheet>
   );
 }
