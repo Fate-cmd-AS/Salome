@@ -7,8 +7,10 @@ import {
 import { F, fmt, time, today, dateLong, METHODS, METHOD_KEYS, waLink, phonePretty, dayKey, isWeighed, fmtQty, lineTotal, itemLabel } from '../format';
 import type { PayMethod, Product, Sale, Geo } from '../types';
 import { canExport } from '../export';
+import { isDemo, mmStatus, MM_LABEL } from '../mm';
+import { PasteSms } from '../PasteSms';
 import { ExportPanel } from '../ExportPanel';
-import { Icon, Money, MethodBadge, Pill, Sheet, toast, NetChip, TopBar, BottomNav, Section, Empty, Field, NumInput, DecInput, PhotoInput } from '../ui';
+import { Icon, Money, MethodBadge, Pill, Sheet, toast, NetChip, TopBar, BottomNav, Section, Empty, Field, NumInput, DecInput, PhotoInput, Tip, useHidden, mask, EyeButton } from '../ui';
 
 type Tab = 'accueil' | 'vendre' | 'depenses' | 'stock' | 'caisse';
 
@@ -51,24 +53,44 @@ function Home({ go }: { go: (t: Tab) => void }) {
   const [pointing, setPointing] = useState<string | null>(null);
   const [exp, setExp] = useState(false);
   const pending = s.expenses.filter(e => e.status === 'pending');
+  const [hide, toggleHide] = useHidden();
   return (
     <>
-      <div class="hero">
-        <div class="lab">Ventes enregistrées aujourd'hui</div>
-        <div class="big num pos">{fmt(total)} <small>F</small></div>
-        <div class="lab">{sales.length} vente{sales.length > 1 ? 's' : ''} · la dernière à {sales.length ? time(sales[sales.length - 1].at) : '—'}</div>
+            <div class="hero">
+        <div class="hero-top"><div class="lab">Ventes enregistrées aujourd'hui</div><EyeButton hide={hide} onToggle={toggleHide} /></div>
+        <div>
+          <div class={'big num' + (hide ? '' : ' pos')}>{mask(hide, fmt(total))} <small>F</small></div>
+        </div>
+        <div class="hero-line"><span>{sales.length ? `${sales.length} vente${sales.length > 1 ? 's' : ''} · la dernière à ${time(sales[sales.length - 1].at)}` : 'Pas encore de vente aujourd\'hui'}</span></div>
         <button class="btn pri big" onClick={() => go('vendre')}><Icon n="plus" size={18} /> Enregistrer une vente</button>
+        <button class="btn hero-2" onClick={() => go('depenses')}><Icon n="receipt" size={16} /> Ajouter une dépense</button>
       </div>
+
+      <Tip id="accueil-gerant" title="Un client paie ? Enregistrez la vente tout de suite.">Le propriétaire la voit en direct.</Tip>
 
       {mine.length > 0 && (
         <Section title="Messages du propriétaire">
           <div class="card list">
             {mine.map(r => (
               <div class="row" key={r.id}>
-                <span class="mico" style={{ background: 'var(--accent)' }}><Icon n="bell" size={16} /></span>
+                <span class="mico lime"><Icon n="bell" size={16} /></span>
                 <div class="main"><div class="ttl wrap">{r.text}</div><div class="sub">{time(r.at)}{r.due ? ` · pour ${r.due === t ? "aujourd'hui" : r.due}` : ''}</div></div>
                 {!r.ackAt ? <button class="btn sm" onClick={() => ackReminder(r.id)}>J'ai lu</button>
                   : <button class="btn sm pri" onClick={() => { ackReminder(r.id, true); toast('Le propriétaire est prévenu'); }}>C'est fait</button>}
+              </div>
+            ))}
+          </div>
+        </Section>
+      )}
+
+      {sales.length > 0 && (
+        <Section title="Mes dernières ventes">
+          <div class="card list">
+            {sales.slice(-3).reverse().map(x => (
+              <div class="row" key={x.id}>
+                <MethodBadge m={x.method} />
+                <div class="main"><div class="ttl">{x.items.map(itemLabel).join(', ')}</div><div class="sub">{time(x.at)} · {METHODS[x.method].name}</div></div>
+                <span class="amt">{hide ? <span class="num">••••</span> : <Money v={x.total} />}</span>
               </div>
             ))}
           </div>
@@ -182,7 +204,7 @@ function Sell() {
             <div class="row" key={x.id}>
               <MethodBadge m={x.method} />
               <div class="main"><div class="ttl">{x.items.map(itemLabel).join(', ')}</div>
-                <div class="sub">{time(x.at)}{x.status === 'cancelled' ? ` · annulée (${x.cancelReason})` : x.method !== 'cash' ? (x.mmConfirmed ? ` · reçu par ${METHODS[x.method].name}` : ' · en attente de l\'opérateur') : ''}</div></div>
+                <div class="sub">{time(x.at)}{x.status === 'cancelled' ? ` · annulée (${x.cancelReason})` : x.method !== 'cash' ? ` · ${MM_LABEL[mmStatus(x)].t.replace(/^[RNV]/, c => c.toLowerCase())}` : ''}</div></div>
               <div class="amt">{x.status === 'cancelled' ? <s><Money v={x.total} /></s> : <Money v={x.total} />}
                 {x.status === 'ok' && Date.now() - x.at < 30 * 60e3 && <button class="link sm" onClick={() => setCancel(x)}>Annuler</button>}</div>
             </div>
@@ -248,7 +270,7 @@ function PaySheet({ cart, setCart, onClose, onDone }: { cart: Line[]; setCart: (
   const setQty = (i: number, d: number) => { const n = [...cart]; const step = isWeighed(n[i].unit) ? 0.25 * d : d; n[i] = { ...n[i], qty: Math.round((n[i].qty + step) * 1000) / 1000 }; setCart(n.filter(x => x.qty > 0)); };
   return (
     <Sheet title="Encaisser" onClose={onClose} foot={
-      <button class="btn pri big" disabled={!cart.length} onClick={() => { const sale = recordSale({ items: cart, method: m, customerPhone: phone.replace(/\D/g, ''), receipt: phone ? 'sms' : 'none' }); onDone(sale); }}>
+      <button class="btn pri big" disabled={!cart.length} onClick={() => { const sale = recordSale({ items: cart, method: m, customerPhone: phone.replace(/\D/g, ''), receipt: 'none' }); onDone(sale); }}>
         Valider la vente · <span class="num">{fmt(total)} F</span>
       </button>}>
       <div class="card list tight">
@@ -263,8 +285,8 @@ function PaySheet({ cart, setCart, onClose, onDone }: { cart: Line[]; setCart: (
       <Field label="Le client paie en">
         <div class="meths">{METHOD_KEYS.map(k => <button key={k} aria-pressed={m === k} onClick={() => setM(k)}><MethodBadge m={k} />{METHODS[k].name.split(' ')[0]}</button>)}</div>
       </Field>
-      {mm && <p class="note">Le client paie directement sur le compte marchand {METHODS[m].name} de {s.business.name}. La vente sera marquée « reçue » quand l'opérateur confirme.</p>}
-      <Field label="Numéro du client (conseillé)" hint="Il reçoit un reçu par SMS. Le propriétaire peut le rappeler pour vérifier.">
+      {mm && <p class="note">Le client paie directement sur le compte {METHODS[m].name} de {s.business.name}. {isDemo() ? 'La vente sera marquée « reçue » quand l\'opérateur confirme.' : 'Avant de valider, regardez sur le compte que l\'argent est bien arrivé.'}</p>}
+      <Field label="Numéro du client (conseillé)" hint="Vous pourrez lui envoyer son reçu par WhatsApp. Le propriétaire peut le rappeler pour vérifier.">
         <input class="inp num" type="tel" inputMode="tel" placeholder="07 07 12 34 56" value={phone} onInput={e => setPhone(e.currentTarget.value)} />
       </Field>
     </Sheet>
@@ -275,20 +297,27 @@ function DoneSheet({ sale, onClose }: { sale: Sale; onClose: () => void }) {
   const s = useStore();
   const cur = s.sales.find(x => x.id === sale.id) ?? sale;
   useEffect(() => {
-    // Démo : l'opérateur confirme au bout de 2 secondes (en production : notification de Wave/Orange/MTN/Moov)
-    if (cur.method !== 'cash' && !cur.mmConfirmed) { const h = setTimeout(() => confirmMobileMoney(cur.id), 2000); return () => clearTimeout(h); }
+    // Démo seulement : l'opérateur confirme au bout de 2 secondes
+    if (isDemo() && cur.method !== 'cash' && !cur.mmConfirmed) { const h = setTimeout(() => confirmMobileMoney(cur.id), 2000); return () => clearTimeout(h); }
   }, []);
+  const st = mmStatus(cur);
+  const [paste, setPaste] = useState(false);
+  if (paste) return <PasteSms sale={cur} onClose={() => setPaste(false)} />;
   const receipt = `${s.business.name}\nReçu du ${new Date(cur.at).toLocaleDateString('fr-FR')} à ${time(cur.at)}\n${cur.items.map(i => `${isWeighed(i.unit) ? `${fmtQty(i.qty)} ${i.unit} × ${fmt(i.price)} F` : `${i.qty} ×`} ${i.name} : ${fmt(lineTotal(i))} F`).join('\n')}\nTOTAL : ${fmt(cur.total)} F (${METHODS[cur.method].name})\nMerci de votre visite !`;
   return (
     <Sheet title="Vente enregistrée" onClose={onClose} foot={<button class="btn pri big" onClick={onClose}>Nouvelle vente</button>}>
       <div class="done-ic"><Icon n="check" size={30} /></div>
       <p class="center big-t num">{F(cur.total)}</p>
-      {cur.method !== 'cash' && <p class="center">{cur.mmConfirmed ? <Pill k="ok">Paiement reçu par {METHODS[cur.method].name}</Pill> : <Pill k="warn">En attente de {METHODS[cur.method].name}…</Pill>}</p>}
+      {cur.method !== 'cash' && <p class="center">{st === 'recu' ? <Pill k="ok">Paiement reçu par {METHODS[cur.method].name}</Pill> : st === 'sms' || st === 'sms_gerante' ? <Pill k="mute">SMS enregistré</Pill> : <Pill k="warn">{isDemo() ? `En attente de ${METHODS[cur.method].name}…` : 'Paiement non vérifié'}</Pill>}</p>}
+      {cur.method !== 'cash' && !isDemo() && (st === 'inconnu' || st === 'absent') && <>
+        <p class="muted center">Regardez sur le compte {METHODS[cur.method].name} que l'argent est bien arrivé.</p>
+        <button class="btn big" onClick={() => setPaste(true)}><Icon n="chat" size={18} /> Coller le SMS du paiement</button>
+      </>}
       {cur.customerPhone ? (
         <>
-          <p class="muted center">Reçu envoyé par SMS au {phonePretty(cur.customerPhone)}.</p>
+          <p class="muted center">Client : {phonePretty(cur.customerPhone)}</p>
           <pre class="receipt">{receipt}</pre>
-          <a class="btn big" href={waLink(cur.customerPhone, receipt)} target="_blank" rel="noopener"><Icon n="chat" size={18} /> Envoyer aussi par WhatsApp</a>
+          <a class="btn big" href={waLink(cur.customerPhone, receipt)} target="_blank" rel="noopener"><Icon n="chat" size={18} /> Envoyer le reçu par WhatsApp</a>
         </>
       ) : <p class="muted center">Pas de numéro client : pas de reçu envoyé.</p>}
     </Sheet>

@@ -1,8 +1,9 @@
 // Règles anti-fraude : chaque règle correspond à une ruse fréquente
 // (voir le tableau « fraude → parade » du cahier des charges).
 import type { State, Alert } from './types';
-import { F, signedF, dayKey, today, shiftDay, hourOf, time, dateShort } from './format';
+import { F, signedF, dayKey, today, shiftDay, hourOf, time, dateShort, METHODS } from './format';
 import { revenue, avgRevenue, revenueUntilHour, closeOf } from './store';
+import { mmStatus, orphanPayments } from './mm';
 
 export function computeAlerts(s: State, now = Date.now()): Alert[] {
   const out: Alert[] = [];
@@ -23,10 +24,16 @@ export function computeAlerts(s: State, now = Date.now()): Alert[] {
     out.push({ id: `cancel-${x.id}`, at: x.cancelledAt ?? x.at, level: x.total >= 5000 ? 'high' : 'med', title: `Vente de ${F(x.total)} annulée`,
       detail: `${time(x.at)} · motif : « ${x.cancelReason ?? '—'} » · par ${name(x.byId)}`, go: { tab: 'ventes', ref: x.id } });
   }
-  // 3. Mobile Money déclaré mais jamais confirmé par l'opérateur (faux paiement)
-  for (const x of s.sales) if (x.status === 'ok' && x.method !== 'cash' && x.mmConfirmed === false && now - x.at > 10 * 60e3 && recent(x.at)) {
+  // 3. Mobile Money déclaré mais jamais confirmé par l'opérateur (faux paiement).
+  // Sans opérateur relié, on ne sait pas : pas d'accusation, la vente est affichée « Non vérifié ».
+  for (const x of s.sales) if (x.status === 'ok' && x.method !== 'cash' && mmStatus(x, s, now) === 'absent' && now - x.at > 10 * 60e3 && recent(x.at)) {
     out.push({ id: `mm-${x.id}`, at: x.at, level: 'high', title: `Paiement mobile de ${F(x.total)} non reçu`,
-      detail: `Déclaré à ${time(x.at)}, mais l'opérateur n'a jamais confirmé. L'argent n'est pas sur votre compte.`, go: { tab: 'ventes', ref: x.id } });
+      detail: `Déclaré à ${time(x.at)}, mais ${METHODS[x.method].name} n'a annoncé aucun paiement de ce montant. Regardez sur votre compte.`, go: { tab: 'ventes', ref: x.id } });
+  }
+  // 3 bis. Argent confirmé par l'opérateur, mais aucune vente enregistrée
+  for (const p of orphanPayments(s)) if (p.source === 'operator' && now - p.at > 60 * 60e3 && recent(p.at)) {
+    out.push({ id: `mmo-${p.id}`, at: p.at, level: 'med', title: `Paiement ${METHODS[p.method].name} de ${F(p.amount)} sans vente`,
+      detail: `Reçu à ${time(p.at)}, mais aucune vente de ce montant n'a été enregistrée.`, go: { tab: 'comptes' } });
   }
   // 4. Client qui conteste le montant (vente sous-déclarée)
   for (const x of s.sales) if (x.check?.result === 'disputed' && recent(x.at)) {

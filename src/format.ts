@@ -72,3 +72,6 @@ export const itemLabel = (i: { qty: number; name: string; unit?: string }) =>
   isWeighed(i.unit) ? `${fmtQty(i.qty)} ${i.unit} ${i.name}` : `${i.qty > 1 ? fmtQty(i.qty) + '× ' : ''}${i.name}`;
 /** Lit « 1,5 » ou « 1.5 » ; NaN si illisible. */
 export const parseDec = (s: string) => { const v = parseFloat(s.replace(/\s/g, '').replace(',', '.')); return Number.isFinite(v) ? v : NaN; };
+
+/** « Marcory, Abidjan » sans virgule orpheline quand le quartier n'est pas encore renseigné. */
+export const placeOf = (b: { district?: string; city?: string }) => [b.district, b.city].map(x => (x ?? '').trim()).filter(Boolean).join(', ');

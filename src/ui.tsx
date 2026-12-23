@@ -30,25 +30,23 @@ const ICONS: Record<string, string> = {
   wallet: '<path d="M4 7h15a1 1 0 0 1 1 1v11H5a1 1 0 0 1-1-1z"/><path d="M4 7l11-3v3M16 13h2"/>',
   gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>',
   list: '<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
-  trend: '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
   eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
-  eyeoff: '<path d="M3 3l18 18"/><path d="M10.6 5.1A10.6 10.6 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.6 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7c1.7 0 3.2-.5 4.5-1.2"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
+  eyeoff: '<path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.1 4M6.6 6.6A17 17 0 0 0 2 12s3.6 7 10 7a10 10 0 0 0 4.4-1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
+  trend: '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
 };
 
 export function Icon({ n, size = 22 }: { n: string; size?: number }) {
   return <svg class="ic" viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" dangerouslySetInnerHTML={{ __html: ICONS[n] ?? '' }} />;
 }
 
+/** Formes rondes décoratives du haut des écrans d'accueil, avec le logo. */
+export const Deco = ({ sm }: { sm?: boolean }) => (
+  <div class={'deco' + (sm ? ' sm' : '')} aria-hidden="true"><i class="d1" /><i class="d2" /><span class="logo">S</span></div>
+);
+
 // Montant : vert s'il est positif, rouge s'il est négatif ; plain = dépense ou paiement sortant, couleur neutre
 export const Money = ({ v, cls = '', plain = false }: { v: number; cls?: string; plain?: boolean }) => <span class={'num ' + (plain ? '' : v > 0 ? 'pos ' : v < 0 ? 'neg ' : '') + cls}>{fmt(v)}&nbsp;F</span>;
 
-// Masquer les montants de l'accueil (réglage propre à ce téléphone)
-const HIDE_KEY = 'salome-hide-amounts';
-export function useHideAmounts(): [boolean, () => void] {
-  const [h, setH] = useState(() => { try { return localStorage.getItem(HIDE_KEY) !== '0'; } catch { return true; } });
-  return [h, () => setH(v => { try { localStorage.setItem(HIDE_KEY, v ? '0' : '1'); } catch { /* */ } return !v; })];
-}
-export const HIDDEN = '•••••';
 
 export function MethodBadge({ m }: { m: PayMethod }) {
   return <span class="mico" style={{ background: METHODS[m].color }} title={METHODS[m].name}>{METHODS[m].short}</span>;
@@ -169,4 +167,45 @@ export function Bars({ data, highlight }: { data: { label: string; v: number; su
 export function Split({ parts }: { parts: { v: number; color: string }[] }) {
   const total = parts.reduce((a, p) => a + p.v, 0) || 1;
   return <div class="split">{parts.filter(p => p.v > 0).map((p, i) => <i key={i} style={{ flex: p.v / total, background: p.color }} />)}</div>;
+}
+
+/** Conseil affiché une seule fois (premier passage), que l'on ferme d'un geste. */
+export function Tip({ id, title, children }: { id: string; title: string; children?: ComponentChildren }) {
+  const key = 'salome-conseil-' + id;
+  const [open, setOpen] = useState(() => { try { return !localStorage.getItem(key); } catch { return false; } });
+  if (!open) return null;
+  const close = () => { try { localStorage.setItem(key, '1'); } catch { /* */ } setOpen(false); };
+  return (
+    <div class="tip" role="note">
+      <span class="tip-i" aria-hidden="true"><Icon n="bell" size={16} /></span>
+      <div><b>{title}</b>{children && <p>{children}</p>}</div>
+      <button class="btn sm" onClick={close}>Compris</button>
+    </div>
+  );
+}
+
+// ---------- montants masqués (accueil) ----------
+// Choix gardé sur le téléphone : on peut ouvrir l'appli devant quelqu'un sans montrer les chiffres.
+const HIDE_KEY = 'salome-hide-amounts'; // même clé que la version en ligne : le choix déjà fait est gardé
+let hidden = (() => { try { return localStorage.getItem(HIDE_KEY) !== '0'; } catch { return true; } })(); // masqués par défaut (demande d'Alem)
+const hideSubs = new Set<(v: boolean) => void>();
+export function useHidden(): [boolean, () => void] {
+  const [v, setV] = useState(hidden);
+  useEffect(() => { hideSubs.add(setV); return () => { hideSubs.delete(setV); }; }, []);
+  const toggle = () => {
+    hidden = !hidden;
+    try { localStorage.setItem(HIDE_KEY, hidden ? '1' : '0'); } catch { /* */ }
+    hideSubs.forEach(f => f(hidden));
+  };
+  return [v, toggle];
+}
+/** Remplace un montant par des points quand les montants sont masqués. */
+export const mask = (hide: boolean, text: string) => (hide ? '••••' : text);
+
+export function EyeButton({ hide, onToggle }: { hide: boolean; onToggle: () => void }) {
+  return (
+    <button class="eye-b" onClick={onToggle} aria-pressed={hide} aria-label={hide ? 'Afficher les montants' : 'Masquer les montants'}>
+      <Icon n={hide ? 'eyeoff' : 'eye'} size={18} /><span>{hide ? 'Afficher' : 'Masquer'}</span>
+    </button>
+  );
 }

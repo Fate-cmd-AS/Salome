@@ -21,7 +21,28 @@ export interface Business {
     closeHour: number;
   };
   // comptes marchands Mobile Money liés au commerce (numéro ou nom du compte)
-  mmAccounts?: Partial<Record<PayMethod, string>>;
+  mmAccounts?: Partial<Record<PayMethod, string>>; // ancien réglage, repris par mmList
+  mmList?: MmAccount[];
+}
+
+/** Compte Mobile Money où les clients paient. */
+export interface MmAccount {
+  id: string;
+  method: PayMethod;
+  number: string;
+  kind: 'perso' | 'marchand';
+  via?: 'wave' | 'jeko'; // compte marchand : qui prévient Salomé
+}
+/** Paiement vu par Salomé, écrit par le serveur seulement (supabase/fix-05-mobile-money.sql). */
+export interface MmPayment {
+  id: string;
+  at: number;
+  method: PayMethod;
+  amount: number;
+  source: 'operator' | 'sms' | 'sms_owner' | 'sms_manager';
+  phone?: string;
+  ref?: string;
+  saleId?: string;
 }
 
 export interface Person {
@@ -181,6 +202,7 @@ export interface State {
   payRuns: PayRun[];
   invoices: Invoice[];
   log: LogEntry[];
+  mmPayments?: MmPayment[];
   seenAlerts: string[];
   outbox: number; // opérations en attente d'envoi (hors ligne)
   session: { personId: string; role: Role } | null;
