@@ -4,7 +4,7 @@ import { useStore, logout, revenue, okSales, salesOf, expectedCash, closeOf, avg
 import { computeAlerts, trustScore } from '../alerts';
 import { F, fmt, signedF, time, today, shiftDay, dayLabel, dateShort, METHODS, METHOD_KEYS, waLink, telLink, phonePretty, hourOf, ago, dayKey, itemLabel, lineTotal, isWeighed, fmtQty } from '../format';
 import type { Sale, Expense, Alert } from '../types';
-import { Icon, Money, MethodBadge, Pill, Sheet, toast, NetChip, TopBar, BottomNav, Section, Empty, Bars, Split, Field } from '../ui';
+import { Icon, Money, MethodBadge, Pill, Sheet, toast, NetChip, TopBar, BottomNav, Section, Empty, Bars, Split, Field, useHideAmounts, HIDDEN } from '../ui';
 import { ExportPanel } from '../ExportPanel';
 import { Team, CashPage, StockPage, InvoicesPage, LogPage, SettingsPage } from './OwnerMore';
 
@@ -81,18 +81,23 @@ function Home({ alerts, go }: { alerts: Alert[]; go: (t: string, ref?: string) =
   const team = s.people.filter(p => p.active && p.role !== 'owner');
   const present = s.attendance.filter(a => a.day === t).length;
   const avgDay = avgRevenue(t);
+  const [hide, toggleHide] = useHideAmounts();
+  const [mmOpen, setMmOpen] = useState(false);
+  const M = (v: number) => (hide ? HIDDEN : fmt(v));
+  const MF = (v: number) => (hide ? HIDDEN + ' F' : F(v));
+  const mask = (txt: string) => (hide ? txt.replace(/\d[\d\s\u202f\u00a0]*\s?F\b/g, HIDDEN + ' F') : txt);
   return (
     <>
       <div class="hero">
-        <div class="hero-top"><span class="live">En direct</span><span class="lab">mis à jour {sales.length ? ago(sales[sales.length - 1].at) : '—'}</span></div>
+        <div class="hero-top"><span class="live">En direct</span><span class="hero-r"><span class="lab">mis à jour {sales.length ? ago(sales[sales.length - 1].at) : '—'}</span><button class="eye-btn" onClick={toggleHide} aria-label={hide ? 'Afficher les montants' : 'Masquer les montants'} aria-pressed={hide}><Icon n={hide ? 'eyeoff' : 'eye'} size={18} /></button></span></div>
         <div class="lab">Recette d'aujourd'hui</div>
-        <div class="big num">{fmt(rev)} <small>F CFA</small></div>
+        <div class="big num">{M(rev)} <small>F CFA</small></div>
         {avgSoFar > 0 && <div class={'delta ' + (delta < -0.15 ? 'down' : 'up')}>{delta >= 0 ? '▲' : '▼'} {Math.abs(Math.round(delta * 100))} % par rapport aux mêmes jours à {h} h</div>}
         <Split parts={byM.map(x => ({ v: x.v, color: METHODS[x.k].color }))} />
-        <div class="legend">{byM.filter(x => x.v).map(x => <span key={x.k}><i style={{ background: METHODS[x.k].color }} />{METHODS[x.k].name} <b class="num">{fmt(x.v)}</b></span>)}</div>
+        <div class="legend">{byM.filter(x => x.v).map(x => <span key={x.k}><i style={{ background: METHODS[x.k].color }} />{METHODS[x.k].name} <b class="num">{M(x.v)}</b></span>)}</div>
         <div class="hero-kpis">
-          <div><span class="lab">Reçu sur vos comptes mobiles</span><b class="num">{F(mmDirect)}</b></div>
-          <div><span class="lab">Espèces attendues en caisse</span><b class="num">{F(expectedCash(t))}</b></div>
+          <button class="kpi-btn" onClick={() => setMmOpen(true)}><span class="lab">Reçu sur vos comptes mobiles</span><b class="num">{MF(mmDirect)} <Icon n="right" size={14} /></b></button>
+          <div><span class="lab">Espèces attendues en caisse</span><b class="num">{MF(expectedCash(t))}</b></div>
         </div>
       </div>
 
@@ -106,33 +111,34 @@ function Home({ alerts, go }: { alerts: Alert[]; go: (t: string, ref?: string) =
       </button>
 
       {high.slice(0, 2).map(a => (
-        <button key={a.id} class="alert bad btnrow" onClick={() => go(a.go?.tab ?? 'alertes', a.go?.ref)}><div><b>{a.title}</b><span>{a.detail}</span></div></button>
+        <button key={a.id} class="alert bad btnrow" onClick={() => go(a.go?.tab ?? 'alertes', a.go?.ref)}><div><b>{mask(a.title)}</b><span>{mask(a.detail)}</span></div></button>
       ))}
 
-      <Section title="14 derniers jours" aside={`moyenne ${dayLabel(t).toLowerCase() === "aujourd'hui" ? 'du même jour' : ''} : ${F(avgDay)}`}>
-        <div class="card"><Bars highlight={13} data={days.map(d => ({ label: dayLabel(d), v: revenue(d), sub: d.slice(8) }))} /></div>
+      <Section title="14 derniers jours" aside={`moyenne du même jour : ${MF(avgDay)}`}>
+        <div class={'card' + (hide ? ' masked' : '')}><Bars highlight={13} data={days.map(d => ({ label: dayLabel(d), v: revenue(d), sub: d.slice(8) }))} /></div>
       </Section>
 
       <Section title="Dernières ventes" aside={<button class="link" onClick={() => go('ventes')}>Tout voir</button>}>
         <div class="card list">
-          {sales.length ? sales.slice(-6).reverse().map(x => <SaleRow key={x.id} x={x} />) : <Empty>Pas encore de vente aujourd'hui.</Empty>}
+          {sales.length ? sales.slice(-6).reverse().map(x => <SaleRow key={x.id} x={x} hide={hide} />) : <Empty>Pas encore de vente aujourd'hui.</Empty>}
         </div>
       </Section>
 
       <div class="grid2">
         <button class="card mini btnrow" onClick={() => go('caisse')}>
           <span class="lab">Caisse d'hier</span>
-          {yClose ? <><b class={'num ' + (yClose.gap < 0 ? 'neg' : '')}>{yClose.gap === 0 ? 'Juste' : signedF(yClose.gap)}</b><span class="sub">{F(yClose.counted)} comptés</span></> : <><b>Non clôturée</b><span class="sub">à demander</span></>}
+          {yClose ? <><b class={'num ' + (yClose.gap < 0 ? 'neg' : '')}>{yClose.gap === 0 ? 'Juste' : hide ? HIDDEN : signedF(yClose.gap)}</b><span class="sub">{MF(yClose.counted)} comptés</span></> : <><b>Non clôturée</b><span class="sub">à demander</span></>}
         </button>
         <button class="card mini btnrow" onClick={() => go('equipe')}>
           <span class="lab">Équipe présente</span><b class="num">{present} / {team.length}</b><span class="sub">pointage avec photo</span>
         </button>
       </div>
+      {mmOpen && <MobileAccountsSheet hide={hide} onClose={() => setMmOpen(false)} />}
     </>
   );
 }
 
-function SaleRow({ x, onClick }: { x: Sale; onClick?: () => void }) {
+function SaleRow({ x, onClick, hide }: { x: Sale; onClick?: () => void; hide?: boolean }) {
   const tags = [];
   if (x.status === 'cancelled') tags.push(<Pill k="bad">Annulée</Pill>);
   else if (x.method !== 'cash' && !x.mmConfirmed) tags.push(<Pill k="bad">Non reçu</Pill>);
@@ -142,7 +148,7 @@ function SaleRow({ x, onClick }: { x: Sale; onClick?: () => void }) {
       <MethodBadge m={x.method} />
       <div class="main"><div class="ttl">{x.items.map(itemLabel).join(', ')}</div>
         <div class="sub">{time(x.at)} · {person(x.byId)?.name}{x.customerPhone ? ` · client ${phonePretty(x.customerPhone)}` : ''} {tags}</div></div>
-      <span class="amt">{x.status === 'cancelled' ? <s><Money v={x.total} /></s> : <Money v={x.total} />}</span>
+      <span class="amt">{hide ? <span class="num">{HIDDEN} F</span> : x.status === 'cancelled' ? <s><Money v={x.total} /></s> : <Money v={x.total} />}</span>
     </button>
   );
 }
@@ -273,6 +279,44 @@ function ExpenseSheet({ e, onClose }: { e: Expense; onClose: () => void }) {
       <div class="kv"><span>Saisie</span><b>{dateShort(e.at)} à {time(e.at)} par {person(e.byId)?.name}</b></div>
       <div class="kv"><span>Position</span><b>{e.geo ? `au commerce (± ${e.geo.acc} m)` : 'inconnue'}</b></div>
       <Field label="Message pour la gérante (facultatif)"><input class="inp" value={note} onInput={ev => setNote(ev.currentTarget.value)} placeholder="ex. Envoie-moi le reçu du réparateur" /></Field>
+    </Sheet>
+  );
+}
+
+// Détail par compte Mobile Money (touché depuis l'accueil)
+function MobileAccountsSheet({ hide, onClose }: { hide: boolean; onClose: () => void }) {
+  const s = useStore();
+  const t = today();
+  const accts = s.business.mmAccounts ?? {};
+  const MF = (v: number) => (hide ? HIDDEN + ' F' : F(v));
+  const mm = METHOD_KEYS.filter(k => METHODS[k].mm);
+  const sales = okSales(t).filter(x => x.method !== 'cash');
+  const rows = mm.map(k => {
+    const list = sales.filter(x => x.method === k);
+    const ok = list.filter(x => x.mmConfirmed);
+    const wait = list.filter(x => !x.mmConfirmed);
+    return { k, ok: ok.reduce((a, x) => a + x.total, 0), nOk: ok.length, wait: wait.reduce((a, x) => a + x.total, 0), nWait: wait.length };
+  });
+  const total = rows.reduce((a, r) => a + r.ok, 0);
+  const waiting = rows.reduce((a, r) => a + r.wait, 0);
+  return (
+    <Sheet title="Comptes Mobile Money" onClose={onClose}>
+      <p class="muted">Ce qui est arrivé aujourd'hui sur chaque compte marchand lié au commerce. L'argent va directement sur ces comptes, sans passer par la caisse.</p>
+      <div class="card list">
+        {rows.map(r => (
+          <div class="row" key={r.k}>
+            <MethodBadge m={r.k} />
+            <div class="main">
+              <div class="ttl">{METHODS[r.k].name}</div>
+              <div class="sub">{accts[r.k] ? `Compte ${accts[r.k]}` : 'Compte non renseigné'} · {r.nOk} paiement{r.nOk > 1 ? 's' : ''} reçu{r.nOk > 1 ? 's' : ''}{r.nWait ? ` · ${r.nWait} en attente (${MF(r.wait)})` : ''}</div>
+            </div>
+            <span class="amt num">{MF(r.ok)}</span>
+          </div>
+        ))}
+        <div class="kv tot"><span>Total reçu</span><span class="num">{MF(total)}</span></div>
+      </div>
+      {waiting > 0 && <div class="banner warn">{MF(waiting)} déclarés par la gérante mais pas encore confirmés par l'opérateur. Tant que ce n'est pas confirmé, l'argent n'est pas sur vos comptes.</div>}
+      <p class="hint">Pour indiquer le numéro de chaque compte : Plus, puis Réglages, « Comptes Mobile Money ».</p>
     </Sheet>
   );
 }

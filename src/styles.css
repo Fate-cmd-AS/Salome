@@ -251,3 +251,8 @@ table.att{width:100%;border-collapse:collapse;font-size:12px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .invite{font-size:34px;font-weight:700;letter-spacing:.2em;text-align:center;padding:8px;background:var(--surface-2);border-radius:12px}
 .banner .grid2 .btn{justify-self:stretch}
+.hero-r{display:flex;align-items:center;gap:6px}
+.eye-btn{border:0;background:color-mix(in srgb,var(--hero-ink) 12%,transparent);color:var(--hero-ink);width:34px;height:34px;border-radius:10px;display:grid;place-items:center}
+.kpi-btn{border:0;background:none;color:inherit;padding:0;text-align:left;display:grid;gap:2px;font:inherit}
+.kpi-btn b{display:inline-flex;align-items:center;gap:4px;font-size:15px}
+.masked .bar i{background:var(--line)!important}

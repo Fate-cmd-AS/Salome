@@ -31,6 +31,8 @@ const ICONS: Record<string, string> = {
   gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>',
   list: '<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
   trend: '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
+  eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  eyeoff: '<path d="M3 3l18 18"/><path d="M10.6 5.1A10.6 10.6 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.6 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7c1.7 0 3.2-.5 4.5-1.2"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
 };
 
 export function Icon({ n, size = 22 }: { n: string; size?: number }) {
@@ -38,6 +40,14 @@ export function Icon({ n, size = 22 }: { n: string; size?: number }) {
 }
 
 export const Money = ({ v, cls = '' }: { v: number; cls?: string }) => <span class={'num ' + cls}>{fmt(v)}&nbsp;F</span>;
+
+// Masquer les montants de l'accueil (réglage propre à ce téléphone)
+const HIDE_KEY = 'salome-hide-amounts';
+export function useHideAmounts(): [boolean, () => void] {
+  const [h, setH] = useState(() => { try { return localStorage.getItem(HIDE_KEY) === '1'; } catch { return false; } });
+  return [h, () => setH(v => { try { localStorage.setItem(HIDE_KEY, v ? '0' : '1'); } catch { /* */ } return !v; })];
+}
+export const HIDDEN = '•••••';
 
 export function MethodBadge({ m }: { m: PayMethod }) {
   return <span class="mico" style={{ background: METHODS[m].color }} title={METHODS[m].name}>{METHODS[m].short}</span>;
