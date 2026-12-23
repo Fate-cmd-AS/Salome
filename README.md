@@ -17,6 +17,7 @@ npm run build:single # un seul fichier HTML autonome (démo)
 ## Serveur (Supabase)
 
 1. Dans Supabase, SQL Editor : coller `supabase/schema.sql`, puis Run (une seule fois).
+   Puis faire de même avec `supabase/fix-05-mobile-money.sql` (liaison des comptes Mobile Money).
 2. Authentication, Sign In / Providers : activer « Allow anonymous sign-ins » (connexion des gérant·es par code).
 3. Variables (facultatives, valeurs par défaut dans `src/sync.ts`) : `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`.
 

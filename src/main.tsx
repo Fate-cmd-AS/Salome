@@ -16,6 +16,11 @@ import { ManagerApp } from './manager/ManagerApp';
 import { Toaster, Icon, Deco } from './ui';
 import { placeOf } from './format';
 import type { Person } from './types';
+import { PasteSms } from './PasteSms';
+
+// SMS partagé depuis les messages du téléphone (Android, voir share_target dans le manifeste)
+const shared = new URLSearchParams(location.search).get('sms') ?? '';
+if (shared) history.replaceState(null, '', location.pathname);
 
 function Login() {
   const s = useStore();
@@ -70,9 +75,11 @@ function Login() {
 
 function App() {
   const s = useStore();
+  const [sms, setSms] = useState(shared);
   return (
     <>
       {!getMode() ? <Welcome /> : !s.session ? <Login /> : s.session.role === 'owner' ? <OwnerApp /> : <ManagerApp />}
+      {sms && getMode() && s.session && <PasteSms text={sms} onClose={() => setSms('')} />}
       <Toaster />
     </>
   );

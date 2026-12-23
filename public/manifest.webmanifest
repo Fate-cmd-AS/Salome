@@ -4,6 +4,7 @@
   "description": "Suivez votre commerce à distance, en temps réel.",
   "lang": "fr",
   "start_url": "/",
+  "share_target": { "action": "/", "method": "GET", "params": { "title": "titre", "text": "sms" } },
   "display": "standalone",
   "background_color": "#F3E8CF",
   "theme_color": "#7A0013",

@@ -1,7 +1,7 @@
 // État de l'appli, actions et sauvegarde locale (hors ligne d'abord).
 // Étape 2 : chaque action sera aussi poussée vers Supabase (voir sync.ts à venir).
 import { useEffect, useState } from 'preact/hooks';
-import type { State, Sale, Expense, PayMethod, Role, CashClose, StockMove, Invoice, PayRun, PayLine, Geo } from './types';
+import type { MmPayment, State, Sale, Expense, PayMethod, Role, CashClose, StockMove, Invoice, PayRun, PayLine, Geo } from './types';
 import { makeSeed } from './seed';
 import { dayKey, today, setTz, uid, monthKey, hourOf, weekday, lineTotal } from './format';
 
@@ -73,8 +73,8 @@ export function startCloud(s: State) {
 }
 export function leaveMode() { setMode(null); state = makeSeed(); notify(); }
 const notify = () => subs.forEach(f => f());
-type Coll = 'people' | 'products' | 'sales' | 'expenses' | 'stockMoves' | 'closes' | 'attendance' | 'reminders' | 'advances' | 'payRuns' | 'invoices' | 'log';
-export const COLLECTIONS: Coll[] = ['people', 'products', 'sales', 'expenses', 'stockMoves', 'closes', 'attendance', 'reminders', 'advances', 'payRuns', 'invoices', 'log'];
+type Coll = 'people' | 'products' | 'sales' | 'expenses' | 'stockMoves' | 'closes' | 'attendance' | 'reminders' | 'advances' | 'payRuns' | 'invoices' | 'log' | 'mmPayments';
+export const COLLECTIONS: Coll[] = ['people', 'products', 'sales', 'expenses', 'stockMoves', 'closes', 'attendance', 'reminders', 'advances', 'payRuns', 'invoices', 'log', 'mmPayments'];
 /** Applique des enregistrements reçus du serveur (sans les renvoyer). */
 export function applyRemote(rows: { collection: string; id: string; data: any }[]) {
   if (!rows.length) return;
@@ -83,7 +83,7 @@ export function applyRemote(rows: { collection: string; id: string; data: any }[
     if (r.collection === 'business') { s.business = { ...r.data }; continue; }
     const c = r.collection as Coll;
     if (!COLLECTIONS.includes(c)) continue;
-    const arr = (s[c] as any[]).slice();
+    const arr = ((s[c] ?? []) as any[]).slice();
     const i = arr.findIndex(x => x.id === r.id);
     if (i >= 0) arr[i] = r.data; else arr.push(r.data);
     if (c === 'sales' || c === 'expenses' || c === 'attendance' || c === 'stockMoves') arr.sort((a, b) => (a.at ?? a.inAt) - (b.at ?? b.inAt));
@@ -207,15 +207,19 @@ export function recordSale(input: { items: Sale['items']; method: PayMethod; cus
   }, 'Vente', `${total} F · ${input.method}`);
   return sale;
 }
-/** Vrai si un opérateur confirme les paiements. Seule la démo le simule : aucun opérateur n'est encore relié aux vrais commerces. */
-export const mmLinked = () => mode !== 'cloud';
-/** Paiement Mobile Money réellement confirmé. Dans un vrai commerce, `mmConfirmed` ne prouve rien :
- *  les anciennes versions le mettaient toutes seules, et il est écrit par le téléphone de la gérante. */
-export const mmReceived = (x: Sale) => x.method !== 'cash' && !!x.mmConfirmed && mmLinked();
-/** Démo seulement : simule la confirmation de l'opérateur Mobile Money. */
+/** Démo seulement : simule la confirmation de l'opérateur. Dans un vrai commerce, `mmConfirmed` ne prouve rien
+ *  (écrit par le téléphone de la gérante) : voir mmStatus() dans mm.ts. */
 export function confirmMobileMoney(id: string) {
-  if (!mmLinked()) return;
+  if (mode === 'cloud') return;
   commit(s => { const x = s.sales.find(v => v.id === id); if (x) { x.mmConfirmed = true; x.mmRef = x.method.toUpperCase() + Math.floor(1e8 + Math.random() * 9e8); } });
+}
+/** Démo seulement : garde sur ce téléphone un paiement lu dans un SMS. */
+export function applyLocalPayment(p: { amount: number; phone?: string; ref?: string; text: string }, method: PayMethod, saleId?: string): { ok: true } | { ok: false; why: string } {
+  const id = `${method}-${p.ref ?? p.text.replace(/\s+/g, '').toLowerCase()}`;
+  if (state.mmPayments?.some(x => x.id === id)) return { ok: false, why: 'deja' };
+  const pay: MmPayment = { id, at: Date.now(), method, amount: p.amount, phone: p.phone, ref: p.ref, saleId, source: state.session?.role === 'manager' ? 'sms_manager' : 'sms_owner' };
+  commit(s => { s.mmPayments = [...(s.mmPayments ?? []), pay]; }, 'SMS de paiement', `${p.amount} F · ${method}`);
+  return { ok: true };
 }
 export function cancelSale(id: string, reason: string) {
   commit(s => {

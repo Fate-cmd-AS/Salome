@@ -392,14 +392,6 @@ export function SettingsPage() {
           </Field>
         </div>
       </Section>
-      <Section title="Comptes Mobile Money">
-        <div class="card stack">
-          <p class="hint">Les comptes marchands où vos clients paient. Ils apparaissent quand vous touchez le montant Mobile Money à l'accueil.</p>
-          {METHOD_KEYS.filter(k => METHODS[k].mm).map(k => (
-            <Field key={k} label={METHODS[k].name}><input id={'mm-' + k} class="inp" value={b.mmAccounts?.[k] ?? ''} placeholder="Numéro ou nom du compte" onChange={e => updateBusiness({ mmAccounts: { ...(b.mmAccounts ?? {}), [k]: e.currentTarget.value.trim() } })} /></Field>
-          ))}
-        </div>
-      </Section>
       <Section title="Seuils d'alerte">
         <div class="card stack">
           <Field label="Écart de caisse qui déclenche une alerte"><NumInput value={b.settings.cashGapAlert} onInput={v => setSet('cashGapAlert', Number(v) || 0)} /></Field>

@@ -25,7 +25,7 @@ function loadQueue() { try { for (const r of JSON.parse(localStorage.getItem(QKE
 
 function each(s: State, f: (coll: string, id: string, data: unknown) => void) {
   f('business', s.business.id, s.business);
-  for (const c of COLLECTIONS) for (const x of s[c] as { id: string }[]) f(c, x.id, x);
+  for (const c of COLLECTIONS) for (const x of (s[c] ?? []) as { id: string }[]) f(c, x.id, x);
 }
 
 /** Repère ce qui a changé depuis la dernière synchro et le met dans la file. */
@@ -33,6 +33,7 @@ function onCommit(s: State) {
   if (!s.cloud) return;
   const b = s.cloud.businessId;
   each(s, (coll, id, data) => {
+    if (coll === 'mmPayments') return; // écrits par le serveur seulement
     if (coll === 'log' && sent.has(`log/${id}`)) return;
     const k = `${coll}/${id}`;
     const j = JSON.stringify(data);
@@ -80,6 +81,12 @@ export async function pullAll(businessId: string) {
   // une modification locale en attente reste prioritaire
   applyRemote(rows.filter(r => !queue.has(`${r.collection}/${r.id}`)));
   return rows.length;
+}
+
+/** Range un enregistrement que le serveur vient de renvoyer, sans le lui renvoyer. */
+export function receive(collection: string, id: string, data: unknown) {
+  sent.set(`${collection}/${id}`, JSON.stringify(data));
+  applyRemote([{ collection, id, data }]);
 }
 
 function subscribe(businessId: string) {
