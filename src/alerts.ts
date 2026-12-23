@@ -2,7 +2,7 @@
 // (voir le tableau « fraude → parade » du cahier des charges).
 import type { State, Alert } from './types';
 import { F, signedF, dayKey, today, shiftDay, hourOf, time, dateShort } from './format';
-import { revenue, avgRevenue, revenueUntilHour, closeOf } from './store';
+import { revenue, avgRevenue, revenueUntilHour, closeOf, mmLinked } from './store';
 
 export function computeAlerts(s: State, now = Date.now()): Alert[] {
   const out: Alert[] = [];
@@ -23,8 +23,9 @@ export function computeAlerts(s: State, now = Date.now()): Alert[] {
     out.push({ id: `cancel-${x.id}`, at: x.cancelledAt ?? x.at, level: x.total >= 5000 ? 'high' : 'med', title: `Vente de ${F(x.total)} annulée`,
       detail: `${time(x.at)} · motif : « ${x.cancelReason ?? '—'} » · par ${name(x.byId)}`, go: { tab: 'ventes', ref: x.id } });
   }
-  // 3. Mobile Money déclaré mais jamais confirmé par l'opérateur (faux paiement)
-  for (const x of s.sales) if (x.status === 'ok' && x.method !== 'cash' && x.mmConfirmed === false && now - x.at > 10 * 60e3 && recent(x.at)) {
+  // 3. Mobile Money déclaré mais jamais confirmé par l'opérateur (faux paiement).
+  // Sans opérateur relié, on ne sait pas : pas d'accusation, la vente est affichée « Non vérifié ».
+  if (mmLinked()) for (const x of s.sales) if (x.status === 'ok' && x.method !== 'cash' && x.mmConfirmed === false && now - x.at > 10 * 60e3 && recent(x.at)) {
     out.push({ id: `mm-${x.id}`, at: x.at, level: 'high', title: `Paiement mobile de ${F(x.total)} non reçu`,
       detail: `Déclaré à ${time(x.at)}, mais l'opérateur n'a jamais confirmé. L'argent n'est pas sur votre compte.`, go: { tab: 'ventes', ref: x.id } });
   }

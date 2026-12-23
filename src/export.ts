@@ -2,6 +2,7 @@
 // La bibliothèque Excel n'est chargée qu'au moment de l'export (l'appli reste légère).
 import type { State, Person } from './types';
 import { dayKey, METHODS, lineTotal, isWeighed, shiftDay } from './format';
+import { mmLinked, mmReceived } from './store';
 
 /** Le propriétaire exporte toujours ; un gérant seulement si le propriétaire l'a autorisé. */
 export function canExport(s: State, p?: Person) {
@@ -33,7 +34,7 @@ export async function exportExcel(s: State, from: string, to: string) {
     'Articles': x.items.map(i => (isWeighed(i.unit) ? `${i.qty} ${i.unit} ${i.name}` : `${i.qty} x ${i.name}`)).join(', '),
     'Montant (F)': x.total, 'Paiement': meth(x.method), 'Statut': x.status === 'ok' ? 'Validée' : 'Annulée',
     'Motif annulation': x.cancelReason ?? '',
-    'Confirmé par opérateur': x.method === 'cash' ? '' : x.mmConfirmed ? 'Oui' : 'Non', 'Réf. opérateur': x.mmRef ?? '',
+    'Confirmé par opérateur': x.method === 'cash' ? '' : !mmLinked() ? 'Non vérifié' : mmReceived(x) ? 'Oui' : 'Non', 'Réf. opérateur': mmReceived(x) ? x.mmRef ?? '' : '',
     'Téléphone client': x.customerPhone ?? '',
     'Vérification client': x.check ? (x.check.result === 'confirmed' ? 'Confirmée' : 'Contestée') : '',
     'Saisie par': name(x.byId),

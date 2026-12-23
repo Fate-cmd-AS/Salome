@@ -1,6 +1,6 @@
 // Appli du propriétaire (à distance) : voir, vérifier, valider, agir.
 import { useMemo, useState } from 'preact/hooks';
-import { useStore, logout, expensesOf, revenue, okSales, salesOf, expectedCash, closeOf, avgRevenue, revenueUntilHour, decideExpense, checkSale, markSeen, person } from '../store';
+import { useStore, logout, expensesOf, revenue, okSales, salesOf, expectedCash, closeOf, avgRevenue, revenueUntilHour, decideExpense, checkSale, markSeen, person, mmLinked, mmReceived } from '../store';
 import { computeAlerts, trustScore } from '../alerts';
 import { F, fmt, signedF, time, today, shiftDay, dayLabel, dateShort, METHODS, METHOD_KEYS, waLink, telLink, phonePretty, hourOf, ago, dayKey, itemLabel, lineTotal, isWeighed, fmtQty, placeOf } from '../format';
 import type { Sale, Expense, Alert } from '../types';
@@ -76,7 +76,9 @@ function Home({ alerts, go }: { alerts: Alert[]; go: (t: string, ref?: string) =
   for (let i = 1; i <= 4; i++) { const v = revenueUntilHour(shiftDay(t, -7 * i), h); if (v) { ref += v; n++; } }
   const avgSoFar = n ? ref / n : 0;
   const delta = avgSoFar ? (rev - avgSoFar) / avgSoFar : 0;
-  const mmDirect = sales.filter(x => x.method !== 'cash' && x.mmConfirmed).reduce((a, x) => a + x.total, 0);
+  const linked = mmLinked();
+  // sans opérateur relié, on montre ce que la gérante a déclaré, sans dire « reçu »
+  const mmDirect = sales.filter(x => x.method !== 'cash' && (!linked || mmReceived(x))).reduce((a, x) => a + x.total, 0);
   const cash = expectedCash(t);
   const score = trustScore(alerts);
   const pendingExp = s.expenses.filter(e => e.status === 'pending');
@@ -110,7 +112,7 @@ function Home({ alerts, go }: { alerts: Alert[]; go: (t: string, ref?: string) =
           {avgSoFar > 0 && pct > 0 && <span class={'delta ' + (delta < -0.15 ? 'down' : 'up')}>{delta >= 0 ? '▲' : '▼'} {pct} % {delta >= 0 ? 'de plus' : 'de moins'} que d'habitude à {h} h</span>}
         </div>
         <div class="hero-kpis">
-          <button class="kpi-b" onClick={() => setDetail('mm')}><span class="lab">Mobile Money reçu</span><b class={'num' + (!hide && mmDirect > 0 ? ' pos' : '')}>{M(F(mmDirect))}</b><span class="kpi-more">Par compte <Icon n="right" size={12} /></span></button>
+          <button class="kpi-b" onClick={() => setDetail('mm')}><span class="lab">{linked ? 'Mobile Money reçu' : 'Mobile Money non vérifié'}</span><b class={'num' + (linked && !hide && mmDirect > 0 ? ' pos' : '')}>{M(F(mmDirect))}</b><span class="kpi-more">Par compte <Icon n="right" size={12} /></span></button>
           <button class="kpi-b" onClick={() => setDetail('cash')}><span class="lab">Espèces en caisse</span><b class={'num' + (hide ? '' : cash < 0 ? ' neg' : cash > 0 ? ' pos' : '')}>{M(F(cash))}</b><span class="kpi-more">Le calcul <Icon n="right" size={12} /></span></button>
         </div>
       </div>
@@ -158,31 +160,33 @@ function Home({ alerts, go }: { alerts: Alert[]; go: (t: string, ref?: string) =
 function MobileMoneySheet({ hide, onClose }: { hide: boolean; onClose: () => void }) {
   const s = useStore();
   const t = today();
+  const linked = mmLinked();
   const sales = okSales(t).filter(x => x.method !== 'cash');
   const M = (v: string) => mask(hide, v);
   const rows = METHOD_KEYS.filter(k => METHODS[k].mm).map(k => {
     const list = sales.filter(x => x.method === k);
-    const got = list.filter(x => x.mmConfirmed);
-    const wait = list.filter(x => !x.mmConfirmed);
+    const got = list.filter(x => mmReceived(x));
+    const wait = list.filter(x => !mmReceived(x));
     return { k, n: got.length, v: got.reduce((a, x) => a + x.total, 0), wn: wait.length, wv: wait.reduce((a, x) => a + x.total, 0) };
   });
   const total = rows.reduce((a, r) => a + r.v, 0);
   const missing = rows.reduce((a, r) => a + r.wv, 0);
   return (
-    <Sheet title="Mobile Money reçu aujourd'hui" onClose={onClose}>
+    <Sheet title={linked ? "Mobile Money reçu aujourd'hui" : "Mobile Money déclaré aujourd'hui"} onClose={onClose}>
+      {!linked && <p class="muted">Ce que la gérante a déclaré aujourd'hui. Salomé n'est pas encore reliée à vos comptes : comparez avec l'historique de chaque compte.</p>}
       <div class="card list tight">
         {rows.map(r => (
           <div class="row" key={r.k}>
             <MethodBadge m={r.k} />
             <div class="main"><div class="ttl">{METHODS[r.k].name}{s.business.mmAccounts?.[r.k] ? <span class="acct"> · {s.business.mmAccounts[r.k]}</span> : null}</div>
-              <div class="sub">{r.n ? `${r.n} paiement${r.n > 1 ? 's' : ''} reçu${r.n > 1 ? 's' : ''}` : 'Aucun paiement'}{r.wn ? <> · <Pill k="bad">{r.wn} non reçu{r.wn > 1 ? 's' : ''} : {M(F(r.wv))}</Pill></> : null}</div></div>
-            <span class={'amt num' + (!hide && r.v > 0 ? ' pos' : '')}>{M(F(r.v))}</span>
+              <div class="sub">{!linked ? (r.wn ? `${r.wn} paiement${r.wn > 1 ? 's' : ''} non vérifié${r.wn > 1 ? 's' : ''}` : 'Aucun paiement') : <>{r.n ? `${r.n} paiement${r.n > 1 ? 's' : ''} reçu${r.n > 1 ? 's' : ''}` : 'Aucun paiement'}{r.wn ? <> · <Pill k="bad">{r.wn} non reçu{r.wn > 1 ? 's' : ''} : {M(F(r.wv))}</Pill></> : null}</>}</div></div>
+            <span class={'amt num' + (linked && !hide && r.v > 0 ? ' pos' : '')}>{M(F(linked ? r.v : r.wv))}</span>
           </div>
         ))}
-        <div class="kv tot"><span>Total reçu</span><b class={'num' + (!hide && total > 0 ? ' pos' : '')}>{M(F(total))}</b></div>
+        <div class="kv tot"><span>{linked ? 'Total reçu' : 'Total déclaré'}</span><b class={'num' + (linked && !hide && total > 0 ? ' pos' : '')}>{M(F(linked ? total : missing))}</b></div>
       </div>
-      {missing > 0 && <div class="banner bad">{M(F(missing))} déclarés payés en Mobile Money n'ont pas été confirmés par l'opérateur. Vérifiez sur le compte concerné.</div>}
-      <p class="hint">Seuls les paiements confirmés par l'opérateur sont comptés comme reçus. Les numéros des comptes se renseignent dans Plus, puis Réglages, « Comptes Mobile Money ».</p>
+      {linked && missing > 0 && <div class="banner bad">{M(F(missing))} déclarés payés en Mobile Money n'ont pas été confirmés par l'opérateur. Vérifiez sur le compte concerné.</div>}
+      <p class="hint">{linked ? 'Seuls les paiements confirmés par l\'opérateur sont comptés comme reçus. ' : ''}Les numéros des comptes se renseignent dans Plus, puis Réglages, « Comptes Mobile Money ».</p>
     </Sheet>
   );
 }
@@ -224,7 +228,7 @@ function SaleRow({ x, onClick, withDay, hide }: { x: Sale; onClick?: () => void;
   const d = dayKey(x.at);
   const tags = [];
   if (x.status === 'cancelled') tags.push(<Pill k="bad">Annulée</Pill>);
-  else if (x.method !== 'cash' && !x.mmConfirmed) tags.push(<Pill k="bad">Non reçu</Pill>);
+  else if (x.method !== 'cash' && !mmReceived(x)) tags.push(mmLinked() ? <Pill k="bad">Non reçu</Pill> : <Pill k="warn">Non vérifié</Pill>);
   if (x.check) tags.push(<Pill k={x.check.result === 'confirmed' ? 'ok' : 'bad'}>{x.check.result === 'confirmed' ? 'Vérifiée' : 'Contestée'}</Pill>);
   return (
     <button class="row btnrow" onClick={onClick} disabled={!onClick}>
@@ -246,7 +250,7 @@ function Sales({ focus }: { focus?: string }) {
   const all = salesOf(day);
   const ok = all.filter(x => x.status === 'ok');
   const total = ok.reduce((a, x) => a + x.total, 0);
-  const list = all.filter(x => f === 'all' || (f === 'phone' ? !!x.customerPhone : x.status === 'cancelled' || (x.method !== 'cash' && !x.mmConfirmed) || x.check?.result === 'disputed')).slice().reverse();
+  const list = all.filter(x => f === 'all' || (f === 'phone' ? !!x.customerPhone : x.status === 'cancelled' || (mmLinked() && x.method !== 'cash' && !mmReceived(x)) || x.check?.result === 'disputed')).slice().reverse();
   const toCheck = ok.filter(x => x.customerPhone && !x.check);
   return (
     <>
@@ -292,11 +296,12 @@ function SaleSheet({ x, onClose }: { x: Sale; onClose: () => void }) {
       <div class="kv"><span>Heure</span><b>{dateShort(x.at)} à {time(x.at)}</b></div>
       <div class="kv"><span>Enregistrée par</span><b>{person(x.byId)?.name}</b></div>
       <div class="kv"><span>Paiement</span><b>{METHODS[x.method].name}</b></div>
-      {x.method !== 'cash' && <div class="kv"><span>Opérateur</span>{x.mmConfirmed ? <Pill k="ok">Reçu · réf. {x.mmRef}</Pill> : <Pill k="bad">Jamais confirmé</Pill>}</div>}
+      {x.method !== 'cash' && <div class="kv"><span>Opérateur</span>{mmReceived(x) ? <Pill k="ok">Reçu · réf. {x.mmRef}</Pill> : mmLinked() ? <Pill k="bad">Jamais confirmé</Pill> : <Pill k="warn">Non vérifié</Pill>}</div>}
+      {x.method !== 'cash' && !mmLinked() && <p class="hint">Salomé n'est pas encore reliée à {METHODS[x.method].name}. Pour être sûr, cherchez ce paiement de {F(x.total)} vers {time(x.at)} sur votre compte.</p>}
       {x.status === 'cancelled' && <div class="banner bad">Annulée {x.cancelledAt ? `à ${time(x.cancelledAt)}` : ''} · motif : « {x.cancelReason} »</div>}
       {x.customerPhone ? (
         <Section title="Vérifier auprès du client">
-          <p class="muted">Client : <b class="num">{phonePretty(x.customerPhone)}</b>{x.receipt === 'sms' ? ' · a reçu un reçu SMS' : ''}</p>
+          <p class="muted">Client : <b class="num">{phonePretty(x.customerPhone)}</b></p>
           <div class="grid2">
             <a class="btn" href={telLink(x.customerPhone)}><Icon n="phone" size={16} /> Appeler</a>
             <a class="btn" href={waLink(x.customerPhone, msg)} target="_blank" rel="noopener"><Icon n="chat" size={16} /> WhatsApp</a>

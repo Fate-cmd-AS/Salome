@@ -207,8 +207,14 @@ export function recordSale(input: { items: Sale['items']; method: PayMethod; cus
   }, 'Vente', `${total} F · ${input.method}`);
   return sale;
 }
-/** Démo : simule la confirmation de l'opérateur Mobile Money (webhook en production). */
+/** Vrai si un opérateur confirme les paiements. Seule la démo le simule : aucun opérateur n'est encore relié aux vrais commerces. */
+export const mmLinked = () => mode !== 'cloud';
+/** Paiement Mobile Money réellement confirmé. Dans un vrai commerce, `mmConfirmed` ne prouve rien :
+ *  les anciennes versions le mettaient toutes seules, et il est écrit par le téléphone de la gérante. */
+export const mmReceived = (x: Sale) => x.method !== 'cash' && !!x.mmConfirmed && mmLinked();
+/** Démo seulement : simule la confirmation de l'opérateur Mobile Money. */
 export function confirmMobileMoney(id: string) {
+  if (!mmLinked()) return;
   commit(s => { const x = s.sales.find(v => v.id === id); if (x) { x.mmConfirmed = true; x.mmRef = x.method.toUpperCase() + Math.floor(1e8 + Math.random() * 9e8); } });
 }
 export function cancelSale(id: string, reason: string) {
