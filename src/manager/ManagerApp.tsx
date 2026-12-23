@@ -1,7 +1,7 @@
 // Appli de la gérante (sur place) : vendre, dépenser, stock, pointage, clôture.
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import {
-  useStore, me, person, recordSale, confirmMobileMoney, cancelSale, addExpense, stockMove, closeDay, checkIn, checkOut,
+  useStore, me, person, recordSale, confirmMobileMoney, mmLinked, mmReceived, cancelSale, addExpense, stockMove, closeDay, checkIn, checkOut,
   ackReminder, locate, logout, salesOf, closeOf, inZone,
 } from '../store';
 import { F, fmt, time, today, dateLong, METHODS, METHOD_KEYS, waLink, phonePretty, dayKey, isWeighed, fmtQty, lineTotal, itemLabel } from '../format';
@@ -182,7 +182,7 @@ function Sell() {
             <div class="row" key={x.id}>
               <MethodBadge m={x.method} />
               <div class="main"><div class="ttl">{x.items.map(itemLabel).join(', ')}</div>
-                <div class="sub">{time(x.at)}{x.status === 'cancelled' ? ` · annulée (${x.cancelReason})` : x.method !== 'cash' ? (x.mmConfirmed ? ` · reçu par ${METHODS[x.method].name}` : ' · en attente de l\'opérateur') : ''}</div></div>
+                <div class="sub">{time(x.at)}{x.status === 'cancelled' ? ` · annulée (${x.cancelReason})` : x.method !== 'cash' ? (mmReceived(x) ? ` · reçu par ${METHODS[x.method].name}` : mmLinked() ? ' · en attente de l\'opérateur' : ' · non vérifié') : ''}</div></div>
               <div class="amt">{x.status === 'cancelled' ? <s><Money v={x.total} /></s> : <Money v={x.total} />}
                 {x.status === 'ok' && Date.now() - x.at < 30 * 60e3 && <button class="link sm" onClick={() => setCancel(x)}>Annuler</button>}</div>
             </div>
@@ -263,7 +263,7 @@ function PaySheet({ cart, setCart, onClose, onDone }: { cart: Line[]; setCart: (
       <Field label="Le client paie en">
         <div class="meths">{METHOD_KEYS.map(k => <button key={k} aria-pressed={m === k} onClick={() => setM(k)}><MethodBadge m={k} />{METHODS[k].name.split(' ')[0]}</button>)}</div>
       </Field>
-      {mm && <p class="note">Le client paie directement sur le compte marchand {METHODS[m].name} de {s.business.name}. La vente sera marquée « reçue » quand l'opérateur confirme.</p>}
+      {mm && <p class="note">Le client paie directement sur le compte marchand {METHODS[m].name} de {s.business.name}. {mmLinked() ? 'La vente sera marquée « reçue » quand l\'opérateur confirme.' : 'Avant de valider, regardez sur le compte que l\'argent est bien arrivé.'}</p>}
       <Field label="Numéro du client (conseillé)" hint="Il reçoit un reçu par SMS. Le propriétaire peut le rappeler pour vérifier.">
         <input class="inp num" type="tel" inputMode="tel" placeholder="07 07 12 34 56" value={phone} onInput={e => setPhone(e.currentTarget.value)} />
       </Field>
@@ -275,15 +275,16 @@ function DoneSheet({ sale, onClose }: { sale: Sale; onClose: () => void }) {
   const s = useStore();
   const cur = s.sales.find(x => x.id === sale.id) ?? sale;
   useEffect(() => {
-    // Démo : l'opérateur confirme au bout de 2 secondes (en production : notification de Wave/Orange/MTN/Moov)
-    if (cur.method !== 'cash' && !cur.mmConfirmed) { const h = setTimeout(() => confirmMobileMoney(cur.id), 2000); return () => clearTimeout(h); }
+    // Démo seulement : l'opérateur confirme au bout de 2 secondes
+    if (mmLinked() && cur.method !== 'cash' && !cur.mmConfirmed) { const h = setTimeout(() => confirmMobileMoney(cur.id), 2000); return () => clearTimeout(h); }
   }, []);
   const receipt = `${s.business.name}\nReçu du ${new Date(cur.at).toLocaleDateString('fr-FR')} à ${time(cur.at)}\n${cur.items.map(i => `${isWeighed(i.unit) ? `${fmtQty(i.qty)} ${i.unit} × ${fmt(i.price)} F` : `${i.qty} ×`} ${i.name} : ${fmt(lineTotal(i))} F`).join('\n')}\nTOTAL : ${fmt(cur.total)} F (${METHODS[cur.method].name})\nMerci de votre visite !`;
   return (
     <Sheet title="Vente enregistrée" onClose={onClose} foot={<button class="btn pri big" onClick={onClose}>Nouvelle vente</button>}>
       <div class="done-ic"><Icon n="check" size={30} /></div>
       <p class="center big-t num">{F(cur.total)}</p>
-      {cur.method !== 'cash' && <p class="center">{cur.mmConfirmed ? <Pill k="ok">Paiement reçu par {METHODS[cur.method].name}</Pill> : <Pill k="warn">En attente de {METHODS[cur.method].name}…</Pill>}</p>}
+      {cur.method !== 'cash' && <p class="center">{mmReceived(cur) ? <Pill k="ok">Paiement reçu par {METHODS[cur.method].name}</Pill> : <Pill k="warn">{mmLinked() ? `En attente de ${METHODS[cur.method].name}…` : 'Paiement non vérifié'}</Pill>}</p>}
+      {cur.method !== 'cash' && !mmLinked() && <p class="muted center">Regardez sur le compte {METHODS[cur.method].name} que l'argent est bien arrivé.</p>}
       {cur.customerPhone ? (
         <>
           <p class="muted center">Reçu envoyé par SMS au {phonePretty(cur.customerPhone)}.</p>
