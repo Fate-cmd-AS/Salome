@@ -212,7 +212,7 @@ function SaleSheet({ x, onClose }: { x: Sale; onClose: () => void }) {
       {x.status === 'cancelled' && <div class="banner bad">Annulée {x.cancelledAt ? `à ${time(x.cancelledAt)}` : ''} · motif : « {x.cancelReason} »</div>}
       {x.customerPhone ? (
         <Section title="Vérifier auprès du client">
-          <p class="muted">Client : <b class="num">{phonePretty(x.customerPhone)}</b>{x.receipt === 'sms' ? ' · a reçu un reçu SMS' : ''}</p>
+          <p class="muted">Client : <b class="num">{phonePretty(x.customerPhone)}</b></p>
           <div class="grid2">
             <a class="btn" href={telLink(x.customerPhone)}><Icon n="phone" size={16} /> Appeler</a>
             <a class="btn" href={waLink(x.customerPhone, msg)} target="_blank" rel="noopener"><Icon n="chat" size={16} /> WhatsApp</a>

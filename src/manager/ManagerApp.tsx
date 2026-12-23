@@ -248,7 +248,7 @@ function PaySheet({ cart, setCart, onClose, onDone }: { cart: Line[]; setCart: (
   const setQty = (i: number, d: number) => { const n = [...cart]; const step = isWeighed(n[i].unit) ? 0.25 * d : d; n[i] = { ...n[i], qty: Math.round((n[i].qty + step) * 1000) / 1000 }; setCart(n.filter(x => x.qty > 0)); };
   return (
     <Sheet title="Encaisser" onClose={onClose} foot={
-      <button class="btn pri big" disabled={!cart.length} onClick={() => { const sale = recordSale({ items: cart, method: m, customerPhone: phone.replace(/\D/g, ''), receipt: phone ? 'sms' : 'none' }); onDone(sale); }}>
+      <button class="btn pri big" disabled={!cart.length} onClick={() => { const sale = recordSale({ items: cart, method: m, customerPhone: phone.replace(/\D/g, ''), receipt: 'none' }); onDone(sale); }}>
         Valider la vente · <span class="num">{fmt(total)} F</span>
       </button>}>
       <div class="card list tight">
@@ -264,7 +264,7 @@ function PaySheet({ cart, setCart, onClose, onDone }: { cart: Line[]; setCart: (
         <div class="meths">{METHOD_KEYS.map(k => <button key={k} aria-pressed={m === k} onClick={() => setM(k)}><MethodBadge m={k} />{METHODS[k].name.split(' ')[0]}</button>)}</div>
       </Field>
       {mm && <p class="note">Le client paie directement sur le compte marchand {METHODS[m].name} de {s.business.name}. {mmLinked() ? 'La vente sera marquée « reçue » quand l\'opérateur confirme.' : 'Avant de valider, regardez sur le compte que l\'argent est bien arrivé.'}</p>}
-      <Field label="Numéro du client (conseillé)" hint="Il reçoit un reçu par SMS. Le propriétaire peut le rappeler pour vérifier.">
+      <Field label="Numéro du client (conseillé)" hint="Vous pourrez lui envoyer son reçu par WhatsApp. Le propriétaire peut le rappeler pour vérifier.">
         <input class="inp num" type="tel" inputMode="tel" placeholder="07 07 12 34 56" value={phone} onInput={e => setPhone(e.currentTarget.value)} />
       </Field>
     </Sheet>
@@ -287,9 +287,9 @@ function DoneSheet({ sale, onClose }: { sale: Sale; onClose: () => void }) {
       {cur.method !== 'cash' && !mmLinked() && <p class="muted center">Regardez sur le compte {METHODS[cur.method].name} que l'argent est bien arrivé.</p>}
       {cur.customerPhone ? (
         <>
-          <p class="muted center">Reçu envoyé par SMS au {phonePretty(cur.customerPhone)}.</p>
+          <p class="muted center">Client : {phonePretty(cur.customerPhone)}</p>
           <pre class="receipt">{receipt}</pre>
-          <a class="btn big" href={waLink(cur.customerPhone, receipt)} target="_blank" rel="noopener"><Icon n="chat" size={18} /> Envoyer aussi par WhatsApp</a>
+          <a class="btn big" href={waLink(cur.customerPhone, receipt)} target="_blank" rel="noopener"><Icon n="chat" size={18} /> Envoyer le reçu par WhatsApp</a>
         </>
       ) : <p class="muted center">Pas de numéro client : pas de reçu envoyé.</p>}
     </Sheet>
