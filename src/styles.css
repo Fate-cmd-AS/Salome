@@ -260,5 +260,5 @@ table.att{width:100%;border-collapse:collapse;font-size:12px}
 .top .t{font-family:var(--f-brand);font-weight:500;font-size:21px}
 .ttl,.alert b,.sec-t h3,.btn,.nav button,.sheet h2,h1,h2{font-family:var(--f-title);font-weight:700}
 .hero .lab{font-family:var(--f-title);font-size:13.5px}
-.hero .big{font-family:var(--f-display);font-weight:400;font-size:44px;letter-spacing:.01em}
+.hero .big.num{font-family:var(--f-display);font-weight:400;font-size:44px;letter-spacing:.01em}
 .live{font-family:var(--f-display);font-weight:400;font-size:12px}
