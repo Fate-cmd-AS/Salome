@@ -44,7 +44,7 @@ export const Money = ({ v, cls = '' }: { v: number; cls?: string }) => <span cla
 // Masquer les montants de l'accueil (réglage propre à ce téléphone)
 const HIDE_KEY = 'salome-hide-amounts';
 export function useHideAmounts(): [boolean, () => void] {
-  const [h, setH] = useState(() => { try { return localStorage.getItem(HIDE_KEY) === '1'; } catch { return false; } });
+  const [h, setH] = useState(() => { try { return localStorage.getItem(HIDE_KEY) !== '0'; } catch { return true; } });
   return [h, () => setH(v => { try { localStorage.setItem(HIDE_KEY, v ? '0' : '1'); } catch { /* */ } return !v; })];
 }
 export const HIDDEN = '•••••';
