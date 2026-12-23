@@ -30,6 +30,8 @@ const ICONS: Record<string, string> = {
   wallet: '<path d="M4 7h15a1 1 0 0 1 1 1v11H5a1 1 0 0 1-1-1z"/><path d="M4 7l11-3v3M16 13h2"/>',
   gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>',
   list: '<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
+  eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  eyeoff: '<path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.1 4M6.6 6.6A17 17 0 0 0 2 12s3.6 7 10 7a10 10 0 0 0 4.4-1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
   trend: '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
 };
 
@@ -177,5 +179,31 @@ export function Tip({ id, title, children }: { id: string; title: string; childr
       <div><b>{title}</b>{children && <p>{children}</p>}</div>
       <button class="btn sm" onClick={close}>Compris</button>
     </div>
+  );
+}
+
+// ---------- montants masqués (accueil) ----------
+// Choix gardé sur le téléphone : on peut ouvrir l'appli devant quelqu'un sans montrer les chiffres.
+const HIDE_KEY = 'salome-montants-caches';
+let hidden = (() => { try { return localStorage.getItem(HIDE_KEY) === '1'; } catch { return false; } })();
+const hideSubs = new Set<(v: boolean) => void>();
+export function useHidden(): [boolean, () => void] {
+  const [v, setV] = useState(hidden);
+  useEffect(() => { hideSubs.add(setV); return () => { hideSubs.delete(setV); }; }, []);
+  const toggle = () => {
+    hidden = !hidden;
+    try { localStorage.setItem(HIDE_KEY, hidden ? '1' : '0'); } catch { /* */ }
+    hideSubs.forEach(f => f(hidden));
+  };
+  return [v, toggle];
+}
+/** Remplace un montant par des points quand les montants sont masqués. */
+export const mask = (hide: boolean, text: string) => (hide ? '••••' : text);
+
+export function EyeButton({ hide, onToggle }: { hide: boolean; onToggle: () => void }) {
+  return (
+    <button class="eye-b" onClick={onToggle} aria-pressed={hide} aria-label={hide ? 'Afficher les montants' : 'Masquer les montants'}>
+      <Icon n={hide ? 'eyeoff' : 'eye'} size={18} /><span>{hide ? 'Afficher' : 'Masquer'}</span>
+    </button>
   );
 }

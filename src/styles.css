@@ -349,3 +349,12 @@ table.att{width:100%;border-collapse:collapse;font-size:12px}
 /* Mouvements : les dépenses sortent */
 .mico.out{background:var(--danger-soft);color:var(--danger)}
 .out-amt{color:var(--danger)}
+
+/* Masquer / afficher les montants */
+.eye-b{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:999px;padding:6px 12px 6px 10px;min-height:36px;font-size:12.5px;font-weight:800;background:color-mix(in srgb,#fff 55%,transparent);color:var(--navy)}
+.eye-b[aria-pressed="true"]{background:var(--navy);color:var(--lime)}
+/* Tuiles du bloc argent : touchables pour le détail */
+.hero-kpis .kpi-b{display:grid;gap:2px;text-align:left;border:0;color:inherit;background:color-mix(in srgb,#fff 45%,transparent);border-radius:16px;padding:10px 12px}
+.hero-kpis .kpi-b:active{transform:scale(.98)}
+.hero-kpis .kpi-b b{font-size:16px;font-weight:800}
+.kpi-more{display:inline-flex;align-items:center;gap:2px;font-size:11.5px;font-weight:700;opacity:.75;margin-top:2px}

@@ -1,10 +1,10 @@
 // Appli du propriétaire (à distance) : voir, vérifier, valider, agir.
 import { useMemo, useState } from 'preact/hooks';
-import { useStore, logout, revenue, okSales, salesOf, expectedCash, closeOf, avgRevenue, revenueUntilHour, decideExpense, checkSale, markSeen, person } from '../store';
+import { useStore, logout, expensesOf, revenue, okSales, salesOf, expectedCash, closeOf, avgRevenue, revenueUntilHour, decideExpense, checkSale, markSeen, person } from '../store';
 import { computeAlerts, trustScore } from '../alerts';
 import { F, fmt, signedF, time, today, shiftDay, dayLabel, dateShort, METHODS, METHOD_KEYS, waLink, telLink, phonePretty, hourOf, ago, dayKey, itemLabel, lineTotal, isWeighed, fmtQty, placeOf } from '../format';
 import type { Sale, Expense, Alert } from '../types';
-import { Icon, Money, MethodBadge, Pill, Sheet, toast, NetChip, TopBar, BottomNav, Section, Empty, Bars, Split, Field, Tip } from '../ui';
+import { Icon, Money, MethodBadge, Pill, Sheet, toast, NetChip, TopBar, BottomNav, Section, Empty, Bars, Split, Field, Tip, useHidden, mask, EyeButton } from '../ui';
 import { ExportPanel } from '../ExportPanel';
 import { Team, CashPage, StockPage, InvoicesPage, LogPage, SettingsPage } from './OwnerMore';
 
@@ -94,21 +94,24 @@ function Home({ alerts, go }: { alerts: Alert[]; go: (t: string, ref?: string) =
   const present = s.attendance.filter(a => a.day === t).length;
   const avgDay = avgRevenue(t);
   const pct = Math.abs(Math.round(delta * 100));
+  const [hide, toggleHide] = useHidden();
+  const [detail, setDetail] = useState<'mm' | 'cash' | null>(null);
+  const M = (v: string) => mask(hide, v);
   return (
     <>
       <div class="hero">
-        <div class="hero-top"><span class="live">En direct</span><span class="lab">{last ? `dernière vente ${ago(last.at)}` : 'pas encore de vente'}</span></div>
+        <div class="hero-top"><span class="live">En direct</span><EyeButton hide={hide} onToggle={toggleHide} /></div>
         <div>
           <div class="lab">Recette d'aujourd'hui</div>
-          <div class="big num">{fmt(rev)} <small>F CFA</small></div>
+          <div class="big num">{M(fmt(rev))} <small>F CFA</small></div>
         </div>
-        {sales.length > 0 && <div class="hero-line">
-          <span>{sales.length} vente{sales.length > 1 ? 's' : ''}</span>
+        <div class="hero-line">
+          <span>{sales.length ? `${sales.length} vente${sales.length > 1 ? 's' : ''} · dernière ${ago(last.at)}` : 'Pas encore de vente'}</span>
           {avgSoFar > 0 && pct > 0 && <span class={'delta ' + (delta < -0.15 ? 'down' : 'up')}>{delta >= 0 ? '▲' : '▼'} {pct} % {delta >= 0 ? 'de plus' : 'de moins'} que d'habitude à {h} h</span>}
-        </div>}
+        </div>
         <div class="hero-kpis">
-          <div><span class="lab">Mobile Money reçu</span><b class="num">{F(mmDirect)}</b></div>
-          <div><span class="lab">Espèces en caisse</span><b class={'num' + (cash < 0 ? ' neg' : '')}>{F(cash)}</b></div>
+          <button class="kpi-b" onClick={() => setDetail('mm')}><span class="lab">Mobile Money reçu</span><b class="num">{M(F(mmDirect))}</b><span class="kpi-more">Par compte <Icon n="right" size={12} /></span></button>
+          <button class="kpi-b" onClick={() => setDetail('cash')}><span class="lab">Espèces en caisse</span><b class={'num' + (cash < 0 && !hide ? ' neg' : '')}>{M(F(cash))}</b><span class="kpi-more">Le calcul <Icon n="right" size={12} /></span></button>
         </div>
       </div>
 
@@ -126,8 +129,8 @@ function Home({ alerts, go }: { alerts: Alert[]; go: (t: string, ref?: string) =
       <Section title="Derniers mouvements" aside={<button class="link" onClick={() => go('ventes')}>Toutes les ventes</button>}>
         <div class="card list">
           {mvts.length ? mvts.map(m => m.sale
-            ? <SaleRow key={m.sale.id} x={m.sale} withDay onClick={() => go('ventes', m.sale!.id)} />
-            : <ExpenseRow key={m.exp!.id} e={m.exp!} onClick={() => go(m.exp!.status === 'pending' ? 'alertes' : 'caisse')} />)
+            ? <SaleRow key={m.sale.id} x={m.sale} withDay hide={hide} onClick={() => go('ventes', m.sale!.id)} />
+            : <ExpenseRow key={m.exp!.id} e={m.exp!} hide={hide} onClick={() => go(m.exp!.status === 'pending' ? 'alertes' : 'caisse')} />)
             : <Empty>Les ventes et les dépenses apparaîtront ici dès que l'équipe les enregistre.</Empty>}
         </div>
       </Section>
@@ -135,33 +138,88 @@ function Home({ alerts, go }: { alerts: Alert[]; go: (t: string, ref?: string) =
       <div class="grid2">
         <button class="card mini btnrow" onClick={() => go('caisse')}>
           <span class="lab">Caisse d'hier</span>
-          {yClose ? <><b class={'num ' + (yClose.gap < 0 ? 'neg' : '')}>{yClose.gap === 0 ? 'Juste' : signedF(yClose.gap)}</b><span class="sub">{F(yClose.counted)} comptés</span></> : <><b>Non clôturée</b><span class="sub">à demander</span></>}
+          {yClose ? <><b class={'num ' + (yClose.gap < 0 && !hide ? 'neg' : '')}>{yClose.gap === 0 ? 'Juste' : M(signedF(yClose.gap))}</b><span class="sub">{M(F(yClose.counted))} comptés</span></> : <><b>Non clôturée</b><span class="sub">à demander</span></>}
         </button>
         <button class="card mini btnrow" onClick={() => go('equipe')}>
           <span class="lab">Équipe présente</span><b class="num">{present} / {team.length}</b><span class="sub">pointage avec photo</span>
         </button>
       </div>
 
-      <Section title="14 derniers jours" aside={avgDay ? `moyenne du même jour : ${F(avgDay)}` : undefined}>
+      <Section title="14 derniers jours" aside={avgDay && !hide ? `moyenne du même jour : ${F(avgDay)}` : undefined}>
         <div class="card"><Bars highlight={13} data={days.map(d => ({ label: dayLabel(d), v: revenue(d), sub: d.slice(8) }))} /></div>
       </Section>
+      {detail === 'mm' && <MobileMoneySheet hide={hide} onClose={() => setDetail(null)} />}
+      {detail === 'cash' && <CashSheet hide={hide} onClose={() => setDetail(null)} go={go} />}
     </>
   );
 }
 
-function ExpenseRow({ e, onClick }: { e: Expense; onClick?: () => void }) {
+/** Détail « Mobile Money reçu » : un bloc par compte (Wave, Orange Money, MTN, Moov). */
+function MobileMoneySheet({ hide, onClose }: { hide: boolean; onClose: () => void }) {
+  const t = today();
+  const sales = okSales(t).filter(x => x.method !== 'cash');
+  const M = (v: string) => mask(hide, v);
+  const rows = METHOD_KEYS.filter(k => METHODS[k].mm).map(k => {
+    const list = sales.filter(x => x.method === k);
+    const got = list.filter(x => x.mmConfirmed);
+    const wait = list.filter(x => !x.mmConfirmed);
+    return { k, n: got.length, v: got.reduce((a, x) => a + x.total, 0), wn: wait.length, wv: wait.reduce((a, x) => a + x.total, 0) };
+  });
+  const total = rows.reduce((a, r) => a + r.v, 0);
+  const missing = rows.reduce((a, r) => a + r.wv, 0);
+  return (
+    <Sheet title="Mobile Money reçu aujourd'hui" onClose={onClose}>
+      <div class="card list tight">
+        {rows.map(r => (
+          <div class="row" key={r.k}>
+            <MethodBadge m={r.k} />
+            <div class="main"><div class="ttl">{METHODS[r.k].name}</div>
+              <div class="sub">{r.n ? `${r.n} paiement${r.n > 1 ? 's' : ''} reçu${r.n > 1 ? 's' : ''}` : 'Aucun paiement'}{r.wn ? <> · <Pill k="bad">{r.wn} non reçu{r.wn > 1 ? 's' : ''} : {M(F(r.wv))}</Pill></> : null}</div></div>
+            <span class="amt num">{M(F(r.v))}</span>
+          </div>
+        ))}
+        <div class="kv tot"><span>Total reçu</span><b class="num">{M(F(total))}</b></div>
+      </div>
+      {missing > 0 && <div class="banner bad">{M(F(missing))} déclarés payés en Mobile Money n'ont pas été confirmés par l'opérateur. Vérifiez sur le compte concerné.</div>}
+      <p class="hint">Seuls les paiements confirmés par l'opérateur sont comptés comme reçus.</p>
+    </Sheet>
+  );
+}
+
+/** Détail « Espèces en caisse » : d'où vient le montant attendu. */
+function CashSheet({ hide, onClose, go }: { hide: boolean; onClose: () => void; go: (t: string, ref?: string) => void }) {
+  const s = useStore();
+  const t = today();
+  const M = (v: string) => mask(hide, v);
+  const cashIn = okSales(t).filter(x => x.method === 'cash').reduce((a, x) => a + x.total, 0);
+  const out = expensesOf(t).reduce((a, x) => a + x.amount, 0);
+  const total = expectedCash(t);
+  return (
+    <Sheet title="Espèces attendues en caisse" onClose={onClose} foot={<button class="btn big" onClick={() => { onClose(); go('caisse'); }}><Icon n="lock" size={18} /> Voir les clôtures de caisse</button>}>
+      <div class="card list tight">
+        <div class="kv"><span>Fond de caisse du matin</span><b class="num">{M(F(s.business.openingFloat))}</b></div>
+        <div class="kv"><span>+ Ventes payées en espèces</span><b class="num">{M(F(cashIn))}</b></div>
+        <div class="kv"><span>− Dépenses payées avec la caisse</span><b class="num">{M(F(out))}</b></div>
+        <div class="kv tot"><span>Doit être dans le tiroir</span><b class={'num' + (total < 0 && !hide ? ' neg' : '')}>{M(F(total))}</b></div>
+      </div>
+      <p class="hint">Le soir, la gérante compte le tiroir sans voir ce montant. L'appli compare et vous prévient en cas d'écart.</p>
+    </Sheet>
+  );
+}
+
+function ExpenseRow({ e, onClick, hide }: { e: Expense; onClick?: () => void; hide?: boolean }) {
   const d = dayKey(e.at);
   return (
     <button class="row btnrow" onClick={onClick} disabled={!onClick}>
       <span class="mico out" aria-hidden="true"><Icon n="receipt" size={16} /></span>
       <div class="main"><div class="ttl">{e.label}</div>
         <div class="sub">Dépense · {d === today() ? '' : `${dayLabel(d)} `}{time(e.at)} · {person(e.byId)?.name} {e.status === 'pending' ? <Pill k="warn">À valider</Pill> : e.status === 'rejected' ? <Pill k="bad">Refusée</Pill> : null}</div></div>
-      <span class="amt num out-amt">−{fmt(e.amount)}&nbsp;F</span>
+      <span class="amt num out-amt">{hide ? '••••' : <>−{fmt(e.amount)}&nbsp;F</>}</span>
     </button>
   );
 }
 
-function SaleRow({ x, onClick, withDay }: { x: Sale; onClick?: () => void; withDay?: boolean }) {
+function SaleRow({ x, onClick, withDay, hide }: { x: Sale; onClick?: () => void; withDay?: boolean; hide?: boolean }) {
   const d = dayKey(x.at);
   const tags = [];
   if (x.status === 'cancelled') tags.push(<Pill k="bad">Annulée</Pill>);
@@ -172,7 +230,7 @@ function SaleRow({ x, onClick, withDay }: { x: Sale; onClick?: () => void; withD
       <MethodBadge m={x.method} />
       <div class="main"><div class="ttl">{x.items.map(itemLabel).join(', ')}</div>
         <div class="sub">{withDay && d !== today() ? `${dayLabel(d)} ` : ''}{time(x.at)} · {person(x.byId)?.name}{x.customerPhone ? ` · client ${phonePretty(x.customerPhone)}` : ''} {tags}</div></div>
-      <span class="amt">{x.status === 'cancelled' ? <s><Money v={x.total} /></s> : <Money v={x.total} />}</span>
+      <span class="amt">{hide ? <span class="num">••••</span> : x.status === 'cancelled' ? <s><Money v={x.total} /></s> : <Money v={x.total} />}</span>
     </button>
   );
 }

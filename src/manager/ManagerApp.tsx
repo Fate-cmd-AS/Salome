@@ -8,7 +8,7 @@ import { F, fmt, time, today, dateLong, METHODS, METHOD_KEYS, waLink, phonePrett
 import type { PayMethod, Product, Sale, Geo } from '../types';
 import { canExport } from '../export';
 import { ExportPanel } from '../ExportPanel';
-import { Icon, Money, MethodBadge, Pill, Sheet, toast, NetChip, TopBar, BottomNav, Section, Empty, Field, NumInput, DecInput, PhotoInput, Tip } from '../ui';
+import { Icon, Money, MethodBadge, Pill, Sheet, toast, NetChip, TopBar, BottomNav, Section, Empty, Field, NumInput, DecInput, PhotoInput, Tip, useHidden, mask, EyeButton } from '../ui';
 
 type Tab = 'accueil' | 'vendre' | 'depenses' | 'stock' | 'caisse';
 
@@ -51,12 +51,13 @@ function Home({ go }: { go: (t: Tab) => void }) {
   const [pointing, setPointing] = useState<string | null>(null);
   const [exp, setExp] = useState(false);
   const pending = s.expenses.filter(e => e.status === 'pending');
+  const [hide, toggleHide] = useHidden();
   return (
     <>
             <div class="hero">
+        <div class="hero-top"><div class="lab">Ventes enregistrées aujourd'hui</div><EyeButton hide={hide} onToggle={toggleHide} /></div>
         <div>
-          <div class="lab">Ventes enregistrées aujourd'hui</div>
-          <div class="big num">{fmt(total)} <small>F</small></div>
+          <div class="big num">{mask(hide, fmt(total))} <small>F</small></div>
         </div>
         <div class="hero-line"><span>{sales.length ? `${sales.length} vente${sales.length > 1 ? 's' : ''} · la dernière à ${time(sales[sales.length - 1].at)}` : 'Pas encore de vente aujourd\'hui'}</span></div>
         <button class="btn pri big" onClick={() => go('vendre')}><Icon n="plus" size={18} /> Enregistrer une vente</button>
@@ -87,7 +88,7 @@ function Home({ go }: { go: (t: Tab) => void }) {
               <div class="row" key={x.id}>
                 <MethodBadge m={x.method} />
                 <div class="main"><div class="ttl">{x.items.map(itemLabel).join(', ')}</div><div class="sub">{time(x.at)} · {METHODS[x.method].name}</div></div>
-                <span class="amt"><Money v={x.total} /></span>
+                <span class="amt">{hide ? <span class="num">••••</span> : <Money v={x.total} />}</span>
               </div>
             ))}
           </div>
