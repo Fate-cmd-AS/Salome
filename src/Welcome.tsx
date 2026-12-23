@@ -160,7 +160,7 @@ function Join({ back }: { back: () => void }) {
   return (
     <div class="stack">
       <button class="link" onClick={back}><Icon n="left" size={16} /> Retour</button>
-      <h1 style={{ fontSize: '24px', marginTop: 0 }}>Rejoindre le commerce</h1>
+      <h1 style={{ fontSize: '25px', marginTop: 0 }}>Rejoindre le commerce</h1>
       <p class="muted">Le propriétaire vous donne un code à 6 caractères (dans son appli : Plus, Réglages).</p>
       <Field label="Code du commerce"><input id="j-code" class="inp num big" autoCapitalize="characters" maxLength={6} value={code} onInput={e => setCode(e.currentTarget.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))} placeholder="AB12CD" /></Field>
       <div class="grid2">
